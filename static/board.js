@@ -5,7 +5,15 @@
     board.replaceChildren();
     const placeholder = document.createElement('div');
     placeholder.className = 'board-empty';
-    placeholder.innerHTML = '<span class="spark" aria-hidden="true">✳</span><p>Your class notes will appear here.</p><small>Try asking a question to begin.</small>';
+    const spark = document.createElement('span');
+    spark.className = 'spark';
+    spark.setAttribute('aria-hidden', 'true');
+    spark.textContent = '✳';
+    const message = document.createElement('p');
+    message.textContent = 'Your class notes will appear here.';
+    const hint = document.createElement('small');
+    hint.textContent = 'Try asking a question to begin.';
+    placeholder.append(spark, message, hint);
     board.append(placeholder);
   };
   const add = (kind, text) => {

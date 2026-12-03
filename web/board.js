@@ -1,28 +1,41 @@
+import { renderBoardItem } from './board-schema.js';
+
 function renderEmpty(board) {
   board.replaceChildren();
-  const empty = document.createElement('div');
-  empty.className = 'board-empty';
+  const empty = document.createElement('div'); empty.className = 'board-empty';
   const spark = document.createElement('span'); spark.className = 'spark'; spark.setAttribute('aria-hidden', 'true'); spark.textContent = '✳';
   const note = document.createElement('p'); note.textContent = 'Your class notes will appear here.';
-  const help = document.createElement('small'); help.textContent = 'Try asking a question to begin.';
+  const help = document.createElement('small'); help.textContent = 'Ask a question or add a structured board item.';
   empty.append(spark, note, help); board.append(empty);
 }
 
 function initBoard() {
-  const board = document.querySelector('#board');
-  const clearButton = document.querySelector('#clear-board');
+  const board = document.querySelector('#board'), clearButton = document.querySelector('#clear-board');
+  const form = document.querySelector('#board-item-form'), payloadField = document.querySelector('#board-payload'), error = document.querySelector('#board-error');
   if (!board || !clearButton) return;
-  const clear = () => renderEmpty(board);
-  const add = (kind, text) => {
-    if (!['teacher', 'question'].includes(kind) || typeof text !== 'string' || !text.trim()) return;
-    board.querySelector('.board-empty')?.remove();
-    const card = document.createElement('article'); card.className = `note ${kind}`;
-    const label = document.createElement('span'); label.className = 'kind'; label.textContent = kind === 'teacher' ? 'Teacher' : 'Your question';
-    const body = document.createElement('p'); body.textContent = text.slice(0, 500);
-    card.append(label, body); board.append(card); board.scrollTop = board.scrollHeight;
+  clearButton.addEventListener('click', () => window.classBoard.clear());
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    try {
+      const payload = JSON.parse(payloadField.value);
+      if (!window.classBoard.addItem('You', payload)) throw new Error('That board item does not match a supported schema.');
+      error.textContent = ''; payloadField.value = '';
+    } catch (cause) { error.textContent = cause instanceof SyntaxError ? 'Enter valid JSON for a board item.' : cause.message; }
+  });
+  window.classBoard = {
+    add(speaker, text) { return this.addItem(speaker, { kind: 'note', text: String(text).slice(0, 500) }); },
+    addItem(speaker, item) {
+      const added = renderBoardItem(board, item, speaker);
+      if (added) document.dispatchEvent(new CustomEvent('quarterclass:board-add', { detail: { speaker, item } }));
+      return added;
+    },
+    applyRemote(speaker, item) { return renderBoardItem(board, item, speaker); },
+    clear() {
+      renderEmpty(board);
+      document.dispatchEvent(new CustomEvent('quarterclass:board-clear'));
+    },
+    applyRemoteClear() { renderEmpty(board); },
   };
-  clearButton.addEventListener('click', clear);
-  window.classBoard = { add, clear };
 }
 
 if (typeof document !== 'undefined') initBoard();

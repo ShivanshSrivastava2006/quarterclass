@@ -1,18 +1,40 @@
 import './board.js';
+import { validateBoardItem } from './board-schema.js';
+import { Classroom, VOICES, parseRoomCommand } from './classroom.js';
+import { BoardSync } from './board-sync.js';
+
+export { validateBoardItem };
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const LIVE_MODEL = 'gemini-4-live';
 const LIVE_SOCKET = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
-export function validateBoardItem(value) {
-  if (!value || typeof value !== 'object' || value.kind !== 'note' || typeof value.text !== 'string') return null;
-  const text = value.text.trim();
-  if (!text || text.length > 500) return null;
-  return { kind: 'note', text };
-}
-
 export function makeBoardItem(text) {
   return validateBoardItem({ kind: 'note', text });
+}
+
+export function gateQuietAudio(samples, threshold = 0.008) {
+  if (!(samples instanceof Float32Array) || !samples.length) return samples;
+  if (isSpeechFrame(samples, threshold)) return samples;
+  return new Float32Array(samples.length);
+}
+
+export function isSpeechFrame(samples, threshold = 0.008) {
+  if (!(samples instanceof Float32Array) || !samples.length) return false;
+  let energy = 0;
+  for (const sample of samples) energy += sample * sample;
+  return Math.sqrt(energy / samples.length) >= threshold;
+}
+
+export function flushForBargeIn(samples, hasQueuedAudio, flushPlayback) {
+  const speech = isSpeechFrame(samples);
+  if (speech && hasQueuedAudio) flushPlayback();
+  return speech;
+}
+
+export function stopPlaybackQueue(nodes) {
+  for (const node of nodes) { try { node.stop(); } catch (_) {} }
+  return [];
 }
 
 export function encodePcm16(samples) {
@@ -55,7 +77,7 @@ export class GeminiRoom {
     this.opened = false;
   }
 
-  async connect(apiKey) {
+  async connect(apiKey, voice = { role: 'patient class teacher', voice: 'Aoede' }) {
     if (typeof apiKey !== 'string' || !apiKey.trim()) throw new Error('Enter your Gemini API key, or select mock mode.');
     const token = await requestEphemeralToken(apiKey.trim(), this.fetchImpl);
     return new Promise((resolve, reject) => {
@@ -70,9 +92,10 @@ export class GeminiRoom {
         socket.send(JSON.stringify({ setup: {
           model: `models/${LIVE_MODEL}`,
           generationConfig: { responseModalities: ['AUDIO'] },
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice.voice || 'Aoede' } } },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          systemInstruction: { parts: [{ text: 'You are a clear, patient class teacher. Explain ideas conversationally. Do not claim to write to a board; the learner controls the board.' }] },
+          systemInstruction: { parts: [{ text: `You are ${voice.role}. Speak naturally and briefly, in one or two sentences per turn. Stay in your role. Explain ideas conversationally. Do not claim to write to a board; the learner controls the board.` }] },
         } }));
       };
       socket.onmessage = (event) => {
@@ -86,6 +109,7 @@ export class GeminiRoom {
           return;
         }
         const content = message.serverContent;
+        if (content?.interrupted) this.onEvent({ type: 'interrupted' });
         if (content?.inputTranscription?.text) this.onEvent({ type: 'learner', text: content.inputTranscription.text });
         if (content?.outputTranscription?.text) this.onEvent({ type: 'teacher', text: content.outputTranscription.text });
         for (const part of content?.modelTurn?.parts || []) {
@@ -132,9 +156,10 @@ export class GeminiRoom {
 }
 
 export class MockSocket {
-  constructor() {
+  constructor(voice = { name: 'Teacher' }) {
     this.readyState = 0;
     this.sent = [];
+    this.voice = voice;
     queueMicrotask(() => { this.readyState = 1; this.onopen?.(); });
   }
   send(raw) {
@@ -143,15 +168,22 @@ export class MockSocket {
     if (message.setup) queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) }));
     if (message.realtimeInput?.text) {
       const text = message.realtimeInput.text;
-      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ serverContent: { outputTranscription: { text: `Let's explore ${text}. What part feels most useful?` }, turnComplete: true } }) }));
+      const reply = this.voice.id === 'mira'
+        ? `I’m wondering about ${text}. Could we test it with a small example?`
+        : this.voice.id === 'leo'
+          ? `Let’s check the reasoning in ${text}, one step at a time.`
+          : `Let's explore ${text}. What part feels most useful?`;
+      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ serverContent: { outputTranscription: { text: reply }, turnComplete: true } }) }));
     }
   }
   close() { this.readyState = 3; this.onclose?.(); }
 }
 
 export class MockRoom {
-  constructor({ onEvent = () => {} } = {}) { this.onEvent = onEvent; this.socket = new MockSocket(); }
-  async connect() {
+  constructor({ onEvent = () => {}, voice = { id: 'teacher', name: 'Teacher' } } = {}) { this.onEvent = onEvent; this.voice = voice; this.socket = new MockSocket(voice); }
+  async connect(_key, voice = this.voice) {
+    this.voice = voice;
+    this.socket.voice = voice;
     this.socket.onmessage = (event) => {
       const message = JSON.parse(event.data);
       if (message.setupComplete) this.onEvent({ type: 'ready' });
@@ -170,10 +202,23 @@ function initPage() {
   const $ = (selector) => document.querySelector(selector);
   const join = $('#join'), mute = $('#mute'), leave = $('#leave'), status = $('#status');
   const form = $('#ask-form'), question = $('#question'), dot = $('#connection-dot');
-  const keyField = $('#api-key'), remember = $('#remember-key'), modeLabel = $('#mode-label');
+  const keyField = $('#api-key'), modeLabel = $('#mode-label');
   const providerSetup = $('#provider-setup');
+  const sharedBoard = new BoardSync({
+    onStatus: (message, isError = false) => {
+      $('#shared-board-status').textContent = message;
+      $('#shared-board-status').dataset.state = isError ? 'error' : 'connected';
+    },
+    onRemote: (message) => {
+      if (message.type === 'snapshot') {
+        window.classBoard.applyRemoteClear();
+        for (const card of message.items) window.classBoard.applyRemote(card.speaker, card.item);
+      } else if (message.type === 'add') window.classBoard.applyRemote(message.card.speaker, message.card.item);
+      else if (message.type === 'clear') window.classBoard.applyRemoteClear();
+    },
+  });
   let active = false, muted = false, stream = null, context = null, processor = null, source = null;
-  let room = null, live = false, playbackAt = 0;
+  let room = null, live = false, playbackAt = 0, playbackNodes = [];
 
   const setStatus = (message, state = 'connected') => { status.textContent = message; status.dataset.state = state; };
   const addBoard = (speaker, text) => {
@@ -184,13 +229,22 @@ function initPage() {
   };
 
   function onRoomEvent(event) {
+    if (event.voiceId && ['teacher', 'audio', 'turn-complete', 'interrupted'].includes(event.type) && event.voiceId !== room?.floor) return;
     if (event.type === 'ready') setStatus('Connected. Speak or type a question.');
-    if (event.type === 'learner') addBoard('learner', event.text);
-    if (event.type === 'teacher') { addBoard('teacher', event.text); setStatus('Teacher is responding.', 'speaking'); }
-    if (event.type === 'audio') playAudio(event.data);
+    if (event.type === 'learner') addBoard('You', event.text);
+    if (event.type === 'teacher') { addBoard(event.voice?.name || 'Class voice', event.text); setStatus(`${event.voice?.name || 'Class voice'} is responding.`, 'speaking'); }
+    if (event.type === 'audio' && event.voiceId === room?.floor) playAudio(event.data);
     if (event.type === 'turn-complete') setStatus('Listening. Ask another question when you are ready.');
-    if (event.type === 'closed' && active) setStatus('Room connection ended. Leave and join again.', 'error');
+    if (event.type === 'interrupted') { flushPlayback(); setStatus('Your voice interrupted the reply. Listening to you.'); }
+    if (event.type === 'floor') { flushPlayback(); $('#floor-owner').textContent = event.voice.name; setStatus(`${event.voice.name} has the floor.`); }
+    if (event.type === 'voice-silent') setStatus(`${event.voice.name} was quiet; continuing the discussion.`, 'connecting');
+    if (event.type === 'discussion-complete') setStatus('Discussion round complete. The teacher has the floor.');
     if (event.type === 'error') setStatus(event.error.message, 'error');
+    if (event.type === 'closed' && active) setStatus('Room connection ended. Leave and join again.', 'error');
+  }
+
+  function flushPlayback() {
+    playbackNodes = stopPlaybackQueue(playbackNodes); playbackAt = context?.currentTime || 0;
   }
 
   async function playAudio(data) {
@@ -203,7 +257,8 @@ function initPage() {
       for (let i = 0; i < samples.length; i += 1) channel[i] = (samples[i] < 32768 ? samples[i] : samples[i] - 65536) / 32768;
       const node = context.createBufferSource(); node.buffer = buffer; node.connect(context.destination);
       playbackAt = Math.max(playbackAt, context.currentTime);
-      node.start(playbackAt); playbackAt += buffer.duration;
+      node.onended = () => { playbackNodes = playbackNodes.filter((activeNode) => activeNode !== node); };
+      node.start(playbackAt); playbackAt += buffer.duration; playbackNodes.push(node);
     } catch (_) { setStatus('Received audio could not be played. Check browser audio support.', 'error'); }
   }
 
@@ -226,7 +281,11 @@ function initPage() {
     source = context.createMediaStreamSource(stream);
     processor = context.createScriptProcessor(2048, 1, 1);
     processor.onaudioprocess = (event) => {
-      if (active && !muted && live) room?.sendAudio(encodePcm16(downsample(event.inputBuffer.getChannelData(0), context.sampleRate, 16000)));
+      if (active && !muted && live) {
+        const samples = downsample(event.inputBuffer.getChannelData(0), context.sampleRate, 16000);
+        flushForBargeIn(samples, playbackNodes.length > 0, flushPlayback);
+        room?.sendAudio(encodePcm16(gateQuietAudio(samples)));
+      }
     };
     source.connect(processor);
     processor.connect(context.destination);
@@ -241,21 +300,23 @@ function initPage() {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires a secure browser connection.');
         await startMicrophone();
         const key = keyField.value.trim();
-        if (remember.checked) sessionStorage.setItem('quarterclass-api-key', key);
-        else sessionStorage.removeItem('quarterclass-api-key');
-        room = new GeminiRoom({ onEvent: onRoomEvent });
-        setStatus('Connecting directly to Gemini Live…', 'connecting');
-        await room.connect(key);
         keyField.value = '';
+        room = new Classroom({ onEvent: onRoomEvent, roomFactory: (_voice, options) => {
+          const liveRoom = options.live ? new GeminiRoom({ onEvent: options.onEvent }) : new MockRoom({ onEvent: options.onEvent, voice: _voice });
+          liveRoom.onTurnComplete = () => {};
+          return liveRoom;
+        } });
+        setStatus('Connecting directly to Gemini Live…', 'connecting');
+        await room.join({ live: true, apiKey: key });
         $('#teacher-name').textContent = 'Gemini Live teacher';
-        $('#teacher-detail').textContent = 'Live audio · sent directly from this browser';
+        $('#teacher-detail').textContent = 'Teacher plus optional classmates · live audio sent directly from this browser';
         modeLabel.textContent = 'Live mode · browser to Gemini';
       } else {
-        room = new MockRoom({ onEvent: onRoomEvent });
-        await room.connect();
+        room = new Classroom({ onEvent: onRoomEvent, roomFactory: (voice, options) => new MockRoom({ onEvent: options.onEvent, voice }) });
+        await room.join();
         $('#teacher-name').textContent = 'Mock teacher';
-        $('#teacher-detail').textContent = 'Local replies · no key or network';
-        modeLabel.textContent = 'Mock room · no key';
+        $('#teacher-detail').textContent = 'Teacher and two classmates · local replies, no key or network';
+        modeLabel.textContent = 'Mock room · 3 voices · no key';
       }
       active = true;
       providerSetup.open = false;
@@ -269,25 +330,32 @@ function initPage() {
     }
   }
 
-  function ask(text) {
-    const clean = text.trim().slice(0, 1000);
-    if (!clean || !room) return;
-    window.classBoard.add('question', clean);
-    room.sendText(clean);
-    question.value = '';
-    setStatus('Question sent.');
+  async function ask(rawText) {
+    if (!room) return;
+    const command = parseRoomCommand(rawText);
+    if (!command) return;
+    try {
+      if (command.type === 'call') await room.call(command.name);
+      if (command.type === 'discuss') await room.discuss();
+      if (command.type === 'ask') {
+        window.classBoard.add('You', command.text);
+        await room.ask(command.name, command.text);
+        setStatus(`Question sent to ${room.voice(command.name).name}.`);
+      }
+      question.value = '';
+    } catch (error) { setStatus(error.message, 'error'); }
   }
 
   function stopRoom() {
-    active = false; room?.close(); room = null; live = false;
+    active = false; room?.leave(); room = null; live = false; flushPlayback();
     processor?.disconnect(); source?.disconnect(); processor = source = null;
     stream?.getTracks().forEach((track) => track.stop()); stream = null;
-    context?.close(); context = null; playbackAt = 0;
+    context?.close(); context = null; playbackAt = 0; playbackNodes = [];
     dot.dataset.on = 'false';
   }
 
   function leaveRoom() {
-    stopRoom(); muted = false;
+    stopRoom(); sharedBoard.disconnect(); $('#disconnect-board').hidden = true; muted = false;
     join.hidden = false; join.disabled = false; mute.disabled = leave.disabled = true;
     mute.hidden = false;
     mute.textContent = 'Mute microphone'; form.hidden = true;
@@ -303,15 +371,25 @@ function initPage() {
     setStatus(muted ? 'Microphone muted.' : 'Listening.');
   });
   form.addEventListener('submit', (event) => { event.preventDefault(); ask(question.value); });
-  remember.addEventListener('change', () => {
-    if (remember.checked && keyField.value) sessionStorage.setItem('quarterclass-api-key', keyField.value);
-    else sessionStorage.removeItem('quarterclass-api-key');
+  $('#shared-board-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    try {
+      sharedBoard.connect($('#board-endpoint').value, $('#board-room-code').value.trim());
+      $('#disconnect-board').hidden = false;
+    } catch (error) { $('#shared-board-status').textContent = error.message; $('#shared-board-status').dataset.state = 'error'; }
   });
-  keyField.addEventListener('input', () => {
-    if (remember.checked) sessionStorage.setItem('quarterclass-api-key', keyField.value);
+  $('#disconnect-board').addEventListener('click', () => { sharedBoard.disconnect(); $('#disconnect-board').hidden = true; });
+  $('#generate-board-code').addEventListener('click', () => {
+    if (!globalThis.crypto?.getRandomValues) {
+      $('#shared-board-status').textContent = 'Secure random codes require HTTPS or localhost.';
+      $('#shared-board-status').dataset.state = 'error';
+      return;
+    }
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    $('#board-room-code').value = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
   });
-  const savedKey = sessionStorage.getItem('quarterclass-api-key');
-  if (savedKey) { keyField.value = savedKey; remember.checked = true; }
+  document.addEventListener('quarterclass:board-add', (event) => sharedBoard.add(event.detail.speaker, event.detail.item));
+  document.addEventListener('quarterclass:board-clear', () => sharedBoard.clear());
 }
 
 if (typeof document !== 'undefined') initPage();

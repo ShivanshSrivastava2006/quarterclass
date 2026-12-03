@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#101820">
+  <title>Quarterclass — a live voice class</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="/">quarterclass<span>.</span></a><span class="mode" id="mode-label">Mock room · no key</span></header>
+    <section class="layout" aria-label="Class room">
+      <section class="conversation" aria-labelledby="room-title">
+        <div class="eyebrow">A live spoken class</div>
+        <h1 id="room-title">Make room for a good question.</h1>
+        <p class="lede">Talk through an idea with a voice teacher. Try the local mock first, or connect directly from this browser with your own restricted Gemini API key.</p>
+        <div class="room-card"><div class="teacher-mark" aria-hidden="true">Q</div><div class="teacher-copy"><strong id="teacher-name">Mock teacher</strong><span id="teacher-detail">Local replies · no key or network</span></div><span id="connection-dot" class="dot" aria-hidden="true"></span></div>
+        <p id="status" class="status" role="status" aria-live="polite">Ready when you are.</p>
+        <div class="controls"><button id="join" class="primary">Join class</button><button id="mute" class="secondary" disabled>Mute microphone</button><button id="leave" class="quiet" disabled>Leave</button></div>
+        <form id="ask-form" class="ask-form" hidden>
+          <label for="question">Ask or type a thought</label>
+          <div class="ask-row"><input id="question" maxlength="1000" autocomplete="off" placeholder="What would you like to explore?"><button class="send" type="submit" aria-label="Send question">↑</button></div>
+          <p class="hint" id="speech-hint">Speak naturally, or type a question.</p>
+        </form>
+        <details class="setup" id="provider-setup">
+          <summary>Use a live teacher with my Gemini key</summary>
+          <div class="setup-body">
+            <label for="api-key">Gemini API key</label>
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a restricted, low-limit key">
+            <label class="check"><input id="remember-key" type="checkbox"> Remember in this tab until it closes</label>
+            <p class="warning">Your key is used in this browser to request a short-lived Live API token. It is not sent to this site's server, stored by default, or written to URLs or logs. Browser credentials can still be inspected by someone with access to this device. Use a restricted, low-limit key and revoke it after class. Gemini receives your live microphone audio.</p>
+          </div>
+        </details>
+      </section>
+      <section class="board-panel" aria-labelledby="board-title">
+        <div class="board-head"><div><div class="eyebrow">Session workspace</div><h2 id="board-title">Class board</h2></div><button id="clear-board" class="board-clear" type="button">Clear</button></div>
+        <div id="board" class="board" role="log" aria-live="polite" aria-label="Class notes"><div class="board-empty"><span class="spark" aria-hidden="true">✳</span><p>Your class notes will appear here.</p><small>Try asking a question to begin.</small></div></div>
+        <div class="board-foot"><span class="board-indicator"></span> Notes stay in this page for this session</div>
+      </section>
+    </section>
+    <footer><span>Quarterclass</span><span>Mock mode is local · live audio goes to Gemini</span></footer>
+  </main>
+</body>
+</html>

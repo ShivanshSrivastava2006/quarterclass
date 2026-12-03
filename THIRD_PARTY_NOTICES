@@ -1,0 +1,20 @@
+Quarterclass public tree
+
+Runtime dependencies (all pinned in requirements.txt)
+------------------------------------------------------
+aiohttp 3.13.3 — Apache-2.0 and MIT. https://github.com/aio-libs/aiohttp
+aiohappyeyeballs 2.6.1 — PSF-2.0. https://github.com/aio-libs/aiohappyeyeballs
+aiosignal 1.4.0 — Apache-2.0. https://github.com/aio-libs/aiosignal
+attrs 25.4.0 — MIT. https://www.attrs.org/
+frozenlist 1.8.0 — Apache-2.0. https://github.com/aio-libs/frozenlist
+idna 3.11 — BSD-3-Clause. https://github.com/kjd/idna
+multidict 6.4.3 — Apache-2.0. https://github.com/aio-libs/multidict
+propcache 0.3.1 — Apache-2.0. https://github.com/aio-libs/propcache
+yarl 1.22.0 — Apache-2.0. https://github.com/aio-libs/yarl
+
+These are aiohttp's runtime dependency closure for Python 3.11 and later.
+Optional compression and DNS extras are not enabled or included.
+
+No vendor JavaScript, CSS, fonts, icons, illustrations, or other third-party
+assets are included in this tree. The browser UI and board renderer are local
+source files.

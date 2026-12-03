@@ -2,7 +2,7 @@
 
 Quarterclass is a small room for a spoken class: join, ask a question, and collect useful ideas on a shared board. It aims to make a live class feel direct and easy to follow while keeping the room boundary understandable: the page owns the microphone, the teacher gets only the current session, and board notes stay in the open page.
 
-Demo video: [watch on YouTube](https://youtu.be/a6Nwhw_aJo0) (a concept demo with staged scenes; the published code does less than the video shows).
+Demo video: [watch on YouTube](https://youtu.be/vacRy3_PLU8) (a concept demo with staged scenes; the published code does less than the video shows).
 
 Try the early browser room: <https://quarterclass.vercel.app>
 

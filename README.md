@@ -2,7 +2,9 @@
 
 Quarterclass is a small room for a spoken class: join, ask a question, and collect useful ideas on a shared board. It aims to make a live class feel direct and easy to follow while keeping the room boundary understandable: the page owns the microphone, the teacher gets only the current session, and board notes stay in the open page.
 
-Demo video: coming soon.
+Demo video: [watch on YouTube](https://youtu.be/a6Nwhw_aJo0) (a concept demo with staged scenes; the published code does less than the video shows).
+
+Try the early browser room: <https://quarterclass.vercel.app>
 
 ## Features
 
@@ -71,7 +73,7 @@ Open the printed localhost URL. This server supports the local mock only; it doe
 
 ## Deploy the static room to Vercel
 
-Create a Vercel project with `public/web/` as its root directory. Use the static/no-build preset, leave the build command empty, and use `.` as the output directory. `vercel.json` supplies the security headers and a Content Security Policy restricted to the site and Gemini's API hosts. No environment variables are required. Do not deploy the Python server as part of this project. No deployment has been performed from this checkout.
+Create a Vercel project with `public/web/` as its root directory. Use the static/no-build preset, leave the build command empty, and use `.` as the output directory. `vercel.json` supplies the security headers and a Content Security Policy restricted to the site and Gemini's API hosts. No environment variables are required. Do not deploy the Python server as part of this project.
 
 ## Security and data handling
 

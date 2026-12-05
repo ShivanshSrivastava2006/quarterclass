@@ -51,6 +51,26 @@ The shared-board server accepts only configured browser origins (loopback origin
 
 The mock supports a no-key walkthrough. Fake-socket tests cover the direct provider flow and shared-board client. A real Gemini call, acoustic behavior, and browser rendering have not been tested in this checkout.
 
+## Turn-taking policy
+
+[`quarterclass/turn_policy.py`](quarterclass/turn_policy.py) implements a pure, standard-library state machine (`decide(state, event) -> (state, actions)`) for single-floor routing across `Teacher`, `Mira`, and `Leo`. It enforces one active speaker at a time, routes unnamed follow-up questions to `current_speaker`, handles `goodbye` from every state, and bounds every state with an explicit deadline so no state waits forever. **It is a tested library and is NOT yet wired into the web room.**
+
+```mermaid
+stateDiagram-v2
+  [*] --> LISTENING
+  LISTENING --> HOLDING: partial or incomplete request
+  LISTENING --> SPEAKING: addressed or implicit request / idle nudge
+  LISTENING --> ENDING: goodbye or idle end deadline
+  HOLDING --> SPEAKING: completed request or hold timeout
+  HOLDING --> ENDING: goodbye
+  SPEAKING --> LISTENING: ai_end with empty queue / stop
+  SPEAKING --> HOLDING: continuation barge-in
+  SPEAKING --> ENDING: goodbye
+  SPEAKING --> SPEAKING: next queued voice or timeout notice
+  ENDING --> SPEAKING: substantive request before close
+  ENDING --> [*]: end_call deadline
+```
+
 ## Setup
 
 ### Static web app
@@ -113,7 +133,7 @@ For shared boards, separately operate a board server behind TLS and allowlist th
 | Validated notes, equations, diagrams, and step cards | Implemented and tested in browser and Python validators; safe text/DOM rendering |
 | Shared board | Implemented over optional aiohttp WebSocket service with schema validation, snapshots, broadcast, clear, origin allowlist, and bounded in-memory rooms; Python WebSocket integration test awaits host run |
 | Interruption and noisy-audio baseline | Implemented: provider interruption/floor changes flush queued audio; browser requests echo/noise suppression and gates quiet frames; Node tests pass; live acoustic validation remains |
-| Python teacher/guest interfaces, PCM16 segmenter, duplex bridge | Extracted and component-tested; these are not connected to the browser's Gemini bridge |
+| Python teacher/guest interfaces, PCM16 segmenter, duplex bridge, turn policy | Extracted and unit-tested (`turn_policy.py` is not yet wired into the web room, and the bridge/segmenter are not connected to the browser's Gemini bridge) |
 | Accounts, participant roster, audio recording, document import | Not implemented |
 | Public hosted board service and multi-user abuse controls | Not implemented; users must self-host the optional board server, and the sample has no authentication or rate limiting |
 

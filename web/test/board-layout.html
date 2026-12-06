@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Quarterclass board layout test</title>
+<p id="result" data-status="pending">Waiting for the room.</p>
+<iframe id="room" title="Quarterclass test room" width="1280" height="900"></iframe>
+<script>
+  const frame = document.querySelector('#room');
+  const result = document.querySelector('#result');
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  frame.addEventListener('load', () => {
+    try {
+      const room = frame.contentWindow;
+      const page = frame.contentDocument;
+      const board = page.querySelector('#board');
+      const field = page.querySelector('#board-payload');
+      const form = page.querySelector('#board-item-form');
+      form.closest('details').open = true;
+      const longLabel = 'W'.repeat(80);
+      const nodes = Array.from({ length: 7 }, (_, index) => ({
+        id: `test-node-${index}-${'w'.repeat(45)}`,
+        label: longLabel,
+      }));
+      const edges = nodes.slice(1).map((node, index) => ({
+        from: nodes[index].id,
+        to: node.id,
+        label: 'W'.repeat(60),
+      }));
+      function submit(action) {
+        field.value = JSON.stringify(action);
+        form.dispatchEvent(new room.Event('submit', { cancelable: true }));
+        check(!page.querySelector('#board-error').textContent, 'The board rejected a valid action.');
+      }
+      submit({ kind: 'diagram', title: 'W'.repeat(100), nodes, edges });
+      submit({ kind: 'highlight', nodeIds: [nodes[6].id] });
+      submit({
+        kind: 'steps', title: 'Solve',
+        steps: nodes.map(() => ({ title: longLabel, detail: 'W'.repeat(240) })),
+      });
+      submit({
+        kind: 'determinant',
+        matrix: [[999, 0, 0, 0, 0], [0, -999, 0, 0, 0], [0, 0, 2, 0, 0], [0, 0, 0, 3, 0], [0, 0, 0, 0, 4]],
+      });
+      check(room.innerWidth === 1280, 'Expected a 1280px viewport.');
+      check(page.documentElement.scrollWidth <= page.documentElement.clientWidth, 'The page overflows horizontally.');
+      check(board.scrollWidth <= board.clientWidth, 'The board overflows horizontally.');
+      check(board.scrollHeight > board.clientHeight, 'Expected the board to scroll vertically.');
+      for (const selector of ['.diagram-nodes > li', '.step-list > li']) {
+        const boxes = board.querySelectorAll(selector);
+        check(boxes.length === 7, 'Expected all seven boxes.');
+        for (const box of boxes) {
+          const bounds = box.getBoundingClientRect();
+          for (const text of box.querySelectorAll('strong, .diagram-edge, .diagram-node-id, p')) {
+            const range = page.createRange();
+            range.selectNodeContents(text);
+            const lines = [...range.getClientRects()];
+            check(lines.length > 0, 'Box text is missing.');
+            if (!text.matches('.diagram-node-id')) check(lines.length > 1, 'Long box text did not wrap.');
+            check(lines.every((line) => line.left >= bounds.left && line.right <= bounds.right && line.bottom <= bounds.bottom),
+              'Text extends beyond its box.');
+          }
+          check(box.scrollWidth <= box.clientWidth, 'A box overflows horizontally.');
+        }
+      }
+      check(board.querySelector('.is-highlighted').dataset.nodeId === nodes[6].id, 'The wrong box was highlighted.');
+      const matrix = board.querySelector('.determinant-matrix');
+      check(matrix.rows.length === 5 && matrix.rows[1].cells[1].textContent === '-999', 'The evaluated matrix is missing.');
+      check(board.querySelector('.determinant .equation-expression').textContent === 'det(A) = -23952024',
+        'The matrix result is wrong.');
+      result.dataset.status = 'pass';
+      result.textContent = 'Board layout passed at 1280px.';
+    } catch (error) {
+      result.dataset.status = 'fail';
+      result.textContent = error.message;
+    }
+  }, { once: true });
+  frame.src = '../index.html';
+</script>
+</html>

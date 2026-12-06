@@ -11,7 +11,7 @@ Try the early browser room: <https://quarterclass.vercel.app>
 - A keyless mock mode with a teacher and two named classmates.
 - Optional direct browser sessions to Gemini Live, using the visitor's own API key.
 - One voice owns the microphone floor at a time. Use `/call Mira`, `/to Leo: ...`, or `/discuss` for a sequential round.
-- A validated board schema for notes, equations, diagrams, and step cards. Values are rendered as text and DOM elements; model HTML is never executed.
+- A validated board for notes, equations, diagrams, step cards, and evaluated determinants. Learners can highlight diagram boxes by node ID.
 - An optional shared board over a separate WebSocket service. The service accepts bounded schema items, keeps them in memory, and broadcasts updates to clients with the same room code.
 - Browser echo cancellation and noise suppression requests, quiet-frame gating, and playback flushing on provider interruption or floor change.
 - Extracted Python interfaces for a teacher, guest, PCM16 turn segmentation, and a bounded duplex audio bridge.
@@ -35,7 +35,7 @@ flowchart LR
   end
 ```
 
-`web/` is static HTML, CSS, and JavaScript. Vercel can host it without Quarterclass server functions. The Python server is a separate optional process and is not required for mock or live voice mode. It provides the optional shared-board endpoint only; microphone audio and provider credentials do not pass through it.
+`web/` is static HTML, CSS, and JavaScript. Vercel can host it without Quarterclass server functions. The Python server is a separate optional process and is not required for mock or live voice mode. It provides the optional shared-board endpoint and serves a separate local mock demo at `/`. Microphone audio and provider credentials stay on the browser-to-Gemini path.
 
 In live voice mode, the browser sends the long-lived key in an HTTPS request header to Gemini's token provisioning endpoint, then opens a WebSocket directly to Gemini with a short-lived token. The key is not sent to a Quarterclass server or placed in a URL. Gemini's raw WebSocket authentication flow uses the short-lived token in its WebSocket URL; the page does not log it.
 
@@ -44,12 +44,23 @@ The shared-board server accepts only configured browser origins (loopback origin
 ## How a call works
 
 1. Open the page and join the local mock, or open live setup and enter a restricted Gemini API key.
-2. The browser asks for microphone permission. In live mode, it captures mono audio, converts it to 16 kHz PCM16, and sends frames only to the current floor owner's independent provider session. Other voice sessions are opened when called.
+2. In live mode, the browser asks for microphone permission, captures mono audio, converts it to 16 kHz PCM16, and sends frames to the current floor owner's provider session. Other voice sessions open when called.
 3. `/call Mira` changes the floor, `/to Leo: ...` directs a typed turn, and `/discuss` visits each voice in order. A failed or silent voice is skipped after a bounded wait. Changing floor stops audio already queued for the prior voice.
-4. Gemini returns audio and optional transcriptions. Provider interruption events stop queued playback. Bounded transcript notes appear on the local board. A user can add a validated equation, diagram, or step card.
+4. Gemini returns audio and optional transcriptions. Provider interruption events stop queued playback. The board splits long transcripts across bounded note cards.
 5. To share board updates, participants connect to the same `wss://…/board` endpoint and room code. Only validated board schema data is sent to this separate service. Leaving closes all live voice sessions, microphone capture, and the shared-board connection.
 
-The mock supports a no-key walkthrough. Fake-socket tests cover the direct provider flow and shared-board client. A real Gemini call, acoustic behavior, and browser rendering have not been tested in this checkout.
+The mock supports a no-key walkthrough with scripted replies. The live Teacher receives the [teaching prompt](web/teacher-prompt.js), which asks for 6–10 sentences and a single closing question when a learner asks to be taught. It asks for intuition, an assumption to examine, an analogy, and history when relevant. It keeps small talk brief. The prompt guides the live model, and the app does not enforce sentence counts. During a discussion round, incoming audio and captions refresh the inactivity timer. The room waits for queued audio to finish before handing the floor to the next voice.
+
+The classmates have independent sessions. The live room has no Teacher voice fallback. Gemini Live supplies the live transcripts, and the separate local demo uses the browser's speech recognition when available. Neither demo has a separate cloud transcription adapter, a local transcription model, or search.
+
+## Structured board
+
+Open **Add or highlight board work** in the browser room and submit a JSON item. The form is also available in mock mode. Learners enter board items manually. The Teacher can suggest work to put on the board, and automatic board editing is not wired in.
+
+- Diagram and step cards show up to seven wrapping boxes. A diagram shows the original IDs under its labels.
+- To highlight boxes in the latest diagram, submit `{"kind":"highlight","nodeIds":["read-the-gauge"]}` with IDs shown on that card. A highlight adds marks to existing boxes. Shared highlights are broadcast as separate operations and included with their target diagram in snapshots.
+- A determinant card accepts a square integer matrix from 1×1 to 5×5 with entries from −999 through 999. For example, `{"kind":"determinant","matrix":[[1,2],[3,4]]}` displays the matrix with its result, `det(A) = -2`.
+- The form and shared-board service report rejected operations. Rejection logs record the reason without including submitted board text or room codes.
 
 ## Turn-taking policy
 
@@ -130,16 +141,25 @@ For shared boards, separately operate a board server behind TLS and allowlist th
 | --- | --- |
 | Static room, mock teacher and classmates, named calls, one floor owner, discussion round | Implemented; Node tests cover mock routing, failure progression, and Leave cleanup; manual browser checks remain |
 | Gemini Live browser sessions | Implemented with separate on-demand sessions and short-lived tokens; fake-socket tests pass; no real-key call run |
-| Validated notes, equations, diagrams, and step cards | Implemented and tested in browser and Python validators; safe text/DOM rendering |
-| Shared board | Implemented over optional aiohttp WebSocket service with schema validation, snapshots, broadcast, clear, origin allowlist, and bounded in-memory rooms; Python WebSocket integration test awaits host run |
+| Structured board | Notes, equations, diagrams, steps, determinants, and separate highlight operations. JavaScript and Python tests cover validation, and a browser fixture checks layout at 1280 px. |
+| Shared board | Optional aiohttp WebSocket service with bounded in-memory rooms, schema validation, snapshots, broadcast, highlights, clear, and an origin allowlist. The WebSocket suite runs on the host. |
 | Interruption and noisy-audio baseline | Implemented: provider interruption/floor changes flush queued audio; browser requests echo/noise suppression and gates quiet frames; Node tests pass; live acoustic validation remains |
 | Python teacher/guest interfaces, PCM16 segmenter, duplex bridge, turn policy | Extracted and unit-tested (`turn_policy.py` is not yet wired into the web room, and the bridge/segmenter are not connected to the browser's Gemini bridge) |
 | Accounts, participant roster, audio recording, document import | Not implemented |
 | Public hosted board service and multi-user abuse controls | Not implemented; users must self-host the optional board server, and the sample has no authentication or rate limiting |
 
+## Tests
+
+```sh
+(cd web && npm test)
+python3 -m unittest tests.test_components tests.test_turn_policy
+```
+
+The WebSocket suite uses a local test listener. Run it on the host with `python3 -m unittest tests.test_room_socket`. For the browser layout check, open `/test/board-layout.html` on a local static server serving `web/`. The fixture uses a same-origin frame that the deployment's security headers disallow. It exercises the board form at 1280 px and displays the result.
+
 ## Roadmap
 
-1. Run the host-only Python WebSocket integration test and manually inspect the UI on desktop/mobile.
+1. Run the host WebSocket suite and 1280 px layout fixture and inspect the mobile layout.
 2. Validate a real-key multi-voice call, interruption, and quiet-frame handling with a documented method before making acoustic claims.
 3. Add authentication, rate limits, and room lifecycle controls before operating any public shared-board service.
 4. Consider local document import as a separate removable module after the spoken class is reliable.

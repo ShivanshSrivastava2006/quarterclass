@@ -1,2 +1,73 @@
 .voice-roster{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 2px;color:var(--muted);font-size:11px}.voice-roster b{font-size:10px;font-weight:650;color:var(--text);border:1px solid var(--line);border-radius:20px;padding:3px 9px}.voice-roster strong{color:var(--mint)}.board-builder{padding:0 22px 18px;border-top:1px solid #ffffff12;color:var(--muted);font-size:12px}.board-builder summary{cursor:pointer;padding:14px 0}.board-builder form{display:grid;gap:8px}.board-builder textarea{width:100%;resize:vertical;border:1px solid var(--line);border-radius:8px;background:#111c24;color:var(--text);font:12px/1.5 ui-monospace,monospace;padding:10px}.board-error{color:var(--red);min-height:0;margin:0}.note h3{font-size:14px;margin:8px 0}.equation-expression{font:600 19px/1.4 ui-monospace,monospace;color:var(--mint);overflow-wrap:anywhere}.diagram-nodes,.step-list{padding-left:22px;margin:8px 0}.diagram-nodes li,.step-list li{margin:6px 0}.diagram-edge{color:var(--yellow)}.step-list p{margin:3px 0 8px;color:var(--muted)}
 .board-builder input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#111c24;color:var(--text);font:inherit;padding:10px}.board-builder input:focus,.board-builder textarea:focus{outline:1px solid #83c9ab;border-color:#83c9ab}.board-builder button{justify-self:start}.board-builder [data-state="error"]{color:var(--red)}
+
+.board-panel {
+  min-width: 0;
+}
+
+.board-builder form {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.board .note {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.diagram-nodes,
+.step-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  list-style-position: inside;
+  padding: 0;
+}
+
+.diagram-nodes > li,
+.step-list > li {
+  min-width: 0;
+  margin: 0;
+  padding: .5rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--panel);
+}
+
+.diagram-edge {
+  display: block;
+  margin-top: .25rem;
+}
+
+.diagram-nodes > .is-highlighted {
+  border-color: var(--yellow);
+}
+
+.diagram-mark {
+  font-size: .75rem;
+  color: var(--yellow);
+  margin-inline-start: .5rem;
+}
+
+.determinant-matrix {
+  margin: .4rem 0;
+  width: min(100%, 20rem);
+  table-layout: fixed;
+  border: 1px solid var(--line);
+  border-collapse: collapse;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.determinant-matrix td {
+  border: 1px solid var(--line);
+  padding: .2rem;
+}
+
+.diagram-node-id {
+  display: block;
+  color: var(--muted);
+  font-size: .7rem;
+}

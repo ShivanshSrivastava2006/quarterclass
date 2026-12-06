@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { GeminiRoom, MockRoom, flushForBargeIn, gateQuietAudio, isSpeechFrame, stopPlaybackQueue, validateBoardItem } from '../app.js';
 import { Classroom, VOICES, parseRoomCommand } from '../classroom.js';
 import { BoardSync, normalizeBoardEndpoint } from '../board-sync.js';
+import { TEACHER_PROMPT } from '../teacher-prompt.js';
 import { renderBoardItem } from '../board-schema.js';
 
 class FakeSocket {
@@ -34,10 +35,33 @@ test('Gemini connection keeps the long-lived key out of the WebSocket URL', asyn
   socket.open();
   assert.equal(socket.sent[0].setup.model, 'models/gemini-4-live');
   assert.equal(socket.sent[0].setup.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, 'Aoede');
+  assert.equal(socket.sent[0].setup.systemInstruction.parts[0].text, TEACHER_PROMPT);
+  assert.match(TEACHER_PROMPT, /6–10 sentences.*exactly one question/);
+  for (const requirement of ['intuition', 'assumption', 'analogy', 'historical', 'small talk']) {
+    assert.ok(TEACHER_PROMPT.includes(requirement));
+  }
   socket.message({ setupComplete: {} });
   await connected;
   room.sendText('Why do seasons change?');
   assert.equal(socket.sent[1].realtimeInput.text, 'Why do seasons change?');
+  room.close();
+});
+
+test('a classmate session keeps a brief role-specific prompt', async () => {
+  const room = new GeminiRoom({
+    fetchImpl: async () => ({ ok: true, json: async () => ({ name: 'auth_tokens/synthetic' }) }),
+    WebSocketImpl: FakeSocket,
+  });
+  const connected = room.connect('synthetic', VOICES[1]);
+  await new Promise((resolve) => setImmediate(resolve));
+  const socket = FakeSocket.instance;
+  socket.open();
+  const [{ text }] = socket.sent[0].setup.systemInstruction.parts;
+  assert.ok(text.includes(VOICES[1].role));
+  assert.match(text, /briefly/);
+  assert.doesNotMatch(text, /6–10 sentences/);
+  socket.message({ setupComplete: {} });
+  await connected;
   room.close();
 });
 
@@ -89,7 +113,19 @@ test('board schema accepts only bounded plain text notes', () => {
 test('named room commands route only to a single floor owner and leave closes every voice', async () => {
   const events = [], sends = new Map(), rooms = new Map();
   const classroom = new Classroom({ onEvent: (event) => events.push(event), roomFactory: (voice, options) => {
-    const room = { voice, onTurnComplete: null, async connect() {}, sendAudio: (frame) => sends.set(`audio:${voice.id}`, frame), sendText: (text) => { sends.set(`text:${voice.id}`, text); queueMicrotask(() => options.onEvent({ type: 'turn-complete' })); }, close: () => rooms.set(`closed:${voice.id}`, true) };
+    const room = {
+      voice,
+      async connect() {},
+      sendAudio: (frame) => sends.set(`audio:${voice.id}`, frame),
+      sendText(text) {
+        sends.set(`text:${voice.id}`, text);
+        queueMicrotask(() => {
+          options.onEvent({ type: 'teacher', text: 'A synthetic reply.' });
+          options.onEvent({ type: 'turn-complete' });
+        });
+      },
+      close: () => rooms.set(`closed:${voice.id}`, true),
+    };
     rooms.set(voice.id, room); return room;
   } });
   await classroom.join({ live: true, apiKey: 'temporary-test-key' });
@@ -103,9 +139,9 @@ test('named room commands route only to a single floor owner and leave closes ev
   assert.equal(classroom.floor, 'leo');
   await classroom.discuss();
   assert.equal(events.filter((event) => event.type === 'voice-silent').length, 0);
-  for (const room of classroom.rooms.values()) assert.equal(room.onTurnComplete, null);
+  assert.equal(classroom.discussionTurn, null);
   await classroom.discuss();
-  for (const room of classroom.rooms.values()) assert.equal(room.onTurnComplete, null);
+  assert.equal(classroom.discussionTurn, null);
   classroom.leave();
   assert.equal(classroom.rooms.size, 0);
   assert.equal(classroom.key, '');
@@ -168,7 +204,64 @@ test('a silent or failed voice advances without holding the discussion open', as
   await classroom.discuss();
   assert.equal(events.filter((event) => event.type === 'voice-silent').length, 3);
   assert.equal(classroom.floor, 'teacher');
-  for (const room of classroom.rooms.values()) assert.equal(room.onTurnComplete, undefined);
+  assert.equal(classroom.discussionTurn, null);
+});
+
+test('a teaching discussion keeps the floor through streamed audio, captions, and queued playback', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const events = [];
+  let startTeacher, endPlayback;
+  const teachingStarted = new Promise((resolve) => { startTeacher = resolve; });
+  const playback = new Promise((resolve) => { endPlayback = resolve; });
+  const classroom = new Classroom({
+    timeoutMs: 100,
+    onEvent: (event) => events.push(event),
+    waitForPlayback: () => classroom.floor === 'teacher' ? playback : undefined,
+    roomFactory: (voice, { onEvent }) => ({
+      async connect() {},
+      sendText(text) {
+        if (voice.id === 'teacher') startTeacher({ text, onEvent });
+        else onEvent({ type: 'turn-complete' });
+      },
+      close() {},
+    }),
+  });
+  await classroom.join({ live: true });
+  classroom.lastQuestion = 'Teach me how shadows change.';
+  const discussion = classroom.discuss();
+  const { text, onEvent } = await teachingStarted;
+  assert.equal(text, classroom.lastQuestion);
+  for (let chunk = 0; chunk < 6; chunk += 1) {
+    t.mock.timers.tick(80);
+    onEvent(chunk % 2 === 0 ? { type: 'audio', data: 'synthetic' } : { type: 'teacher', text: 'A shadow gets longer.' });
+    await new Promise(setImmediate);
+    assert.equal(classroom.floor, 'teacher');
+  }
+  onEvent({ type: 'turn-complete' });
+  t.mock.timers.tick(1000);
+  await new Promise(setImmediate);
+  assert.equal(classroom.floor, 'teacher');
+  assert.equal(events.some((event) => event.type === 'voice-silent'), false);
+  endPlayback();
+  await discussion;
+  assert.deepEqual(events.filter((event) => event.type === 'floor').map((event) => event.voice.id),
+    ['teacher', 'teacher', 'mira', 'leo', 'teacher']);
+  classroom.leave();
+});
+
+test('discussion silence reflects whether any audio or caption arrived', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const classroom = new Classroom({ timeoutMs: 100 });
+  const emptyTurn = await classroom.runDiscussionTurn('teacher', {
+    sendText() { classroom.discussionTurn.onEvent({ type: 'turn-complete' }); },
+  }, 'Teach me how shadows change.');
+  assert.equal(emptyTurn, false);
+
+  const partialTurn = classroom.runDiscussionTurn('teacher', {
+    sendText() { classroom.discussionTurn.onEvent({ type: 'teacher', text: 'Picture a lamp above a desk.' }); },
+  }, 'Teach me how shadows change.');
+  t.mock.timers.tick(100);
+  assert.equal(await partialTurn, true);
 });
 
 test('validated board supports equations, diagrams, and bounded step cards', () => {
@@ -232,15 +325,32 @@ test('shared board sends only validated items and applies bounded remote snapsho
   sync.connect('wss://class.example/board', 'quarterclassroomcodeabcdefgh');
   const socket = Socket.last; socket.open();
   assert.deepEqual(socket.sent[0], { type: 'join', room: 'quarterclassroomcodeabcdefgh' });
-  sync.add('Teacher', { kind: 'note', text: '  Shared idea  ' });
-  sync.add('Teacher', { kind: 'note', text: '<script>'.repeat(100) });
-  assert.deepEqual(socket.sent[1], { type: 'add', speaker: 'Teacher', item: { kind: 'note', text: 'Shared idea' } });
-  assert.equal(socket.sent.length, 2);
-  socket.message({ type: 'snapshot', items: [{ speaker: 'Mira', item: { kind: 'note', text: 'Valid' } }, { speaker: 'bad', item: { kind: 'html', text: '<b>x</b>' } }] });
-  assert.equal(updates[0].items.length, 1);
-  assert.equal(updates[0].items[0].item.text, 'Valid');
+  assert.equal(sync.add('Teacher', { kind: 'note', text: 'Waiting to join' }), false);
+  const id = 'flow-diagram-finish-node-27';
+  const diagram = { kind: 'diagram', title: 'Flow', nodes: [{ id, label: 'Finish' }], edges: [] };
+  socket.message({ type: 'snapshot', items: [
+    { id: 1, speaker: 'Teacher', item: diagram, highlighted: [id] },
+    { id: 2, speaker: 'Class', item: { kind: 'html', text: '<b>x</b>' } },
+    { id: 3, speaker: 'Class', item: diagram, highlighted: ['missing'] },
+  ] });
+  assert.deepEqual(updates[0].items, [{ id: 1, speaker: 'Teacher', item: diagram, highlighted: [id] }]);
+  assert.equal(sync.add('Teacher', { kind: 'note', text: '  Shared idea  ' }), true);
+  assert.equal(sync.add('Teacher', { kind: 'note', text: '<script>'.repeat(100) }), false);
+  assert.equal(sync.highlight(1, [id]), true);
+  assert.equal(sync.highlight(1, []), false);
+  assert.deepEqual(socket.sent.slice(1), [
+    { type: 'add', speaker: 'Teacher', item: { kind: 'note', text: 'Shared idea' } },
+    { type: 'highlight', cardId: 1, nodeIds: [id] },
+  ]);
+  socket.message({ type: 'highlight', cardId: 1, nodeIds: [id] });
+  socket.message({ type: 'highlight', cardId: '1', nodeIds: [id] });
+  assert.equal(updates.length, 2);
+  assert.deepEqual(updates[1], { type: 'highlight', cardId: 1, nodeIds: [id] });
   assert.match(statuses.at(-1), /Shared board connected/);
   sync.disconnect();
   assert.equal(sync.socket, null);
+  socket.message({ type: 'snapshot', items: [] });
+  assert.equal(updates.length, 2);
+  assert.equal(sync.connected, false);
   delete globalThis.location;
 });

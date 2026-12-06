@@ -16,9 +16,10 @@ export function parseRoomCommand(raw) {
 }
 
 export class Classroom {
-  constructor({ roomFactory, onEvent = () => {}, timeoutMs = 8000 } = {}) {
+  constructor({ roomFactory, onEvent = () => {}, waitForPlayback = () => {}, timeoutMs = 8000 } = {}) {
     this.roomFactory = roomFactory;
     this.onEvent = onEvent;
+    this.waitForPlayback = waitForPlayback;
     this.timeoutMs = timeoutMs;
     this.key = '';
     this.live = false;
@@ -26,6 +27,7 @@ export class Classroom {
     this.floor = 'teacher';
     this.lastQuestion = '';
     this.closed = false;
+    this.discussionTurn = null;
   }
 
   async join({ live = false, apiKey = '' } = {}) {
@@ -46,14 +48,10 @@ export class Classroom {
     const voice = this.voice(id);
     if (!voice) throw new Error(`No class voice named “${id}”. Try Teacher, Mira, or Leo.`);
     if (this.rooms.has(voice.id)) return this.rooms.get(voice.id);
-    let room;
-    room = this.roomFactory(voice, { live: this.live, apiKey: this.key, onEvent: (event) => {
+    const room = this.roomFactory(voice, { live: this.live, apiKey: this.key, onEvent: (event) => {
       if (event.type === 'learner' && typeof event.text === 'string' && event.text.trim()) this.lastQuestion = event.text.trim().slice(0, 1000);
-      if (event.type === 'audio') event.voiceId = voice.id;
-      if (event.type === 'teacher') event.voice = voice;
-      if (event.type === 'turn-complete') room?.onTurnComplete?.();
-      if (event.type === 'turn-complete' || event.type === 'interrupted') this.onEvent({ ...event, voiceId: voice.id });
-      else this.onEvent({ ...event, voiceId: voice.id });
+      this.onEvent({ ...event, voiceId: voice.id, ...(event.type === 'teacher' ? { voice } : {}) });
+      if (this.discussionTurn?.voiceId === voice.id) this.discussionTurn.onEvent(event);
     } });
     this.rooms.set(voice.id, room);
     try { await room.connect(this.key, voice); }
@@ -109,23 +107,12 @@ export class Classroom {
       try {
         await this.call(voice.id);
         const room = this.rooms.get(voice.id);
-        const completed = new Promise((resolve) => {
-          let done = false;
-          let timer;
-          const finish = (result) => {
-            if (done) return;
-            done = true;
-            clearTimeout(timer);
-            if (room.onTurnComplete === handleTurnComplete) room.onTurnComplete = prior;
-            resolve(result);
-          };
-          const prior = room.onTurnComplete;
-          const handleTurnComplete = () => { prior?.(); finish(true); };
-          room.onTurnComplete = handleTurnComplete;
-          timer = setTimeout(() => finish(false), this.timeoutMs);
-        });
-        room.sendText(`Join this short class discussion. Respond in one or two spoken sentences to: ${this.lastQuestion}`);
-        const spoke = await completed;
+        const question = this.lastQuestion;
+        const prompt = voice.id === 'teacher'
+          ? question
+          : `Join this short class discussion. Respond in one or two spoken sentences to: ${question}`;
+        const spoke = await this.runDiscussionTurn(voice.id, room, prompt);
+        if (this.closed) return;
         if (!spoke) this.onEvent({ type: 'voice-silent', voice });
       } catch (error) {
         this.onEvent({ type: 'voice-silent', voice, reason: error.message });
@@ -137,8 +124,43 @@ export class Classroom {
     }
   }
 
+  async runDiscussionTurn(voiceId, room, prompt) {
+    let receivedReply = false;
+    let finish;
+    const completed = new Promise((resolve) => { finish = () => resolve(receivedReply); });
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(finish, this.timeoutMs);
+    };
+    const turn = {
+      voiceId,
+      finish,
+      onEvent: ({ type }) => {
+        if (type === 'audio' || type === 'teacher') {
+          receivedReply = true;
+          refresh();
+        }
+        if (['turn-complete', 'interrupted', 'error', 'closed'].includes(type)) finish();
+      },
+    };
+    this.discussionTurn = turn;
+    refresh();
+    let spoke;
+    try {
+      room.sendText(prompt);
+      spoke = await completed;
+    } finally {
+      clearTimeout(timer);
+      if (this.discussionTurn === turn) this.discussionTurn = null;
+    }
+    if (!this.closed) await this.waitForPlayback();
+    return spoke;
+  }
+
   leave() {
     this.closed = true;
+    this.discussionTurn?.finish();
     for (const room of this.rooms.values()) room.close();
     this.rooms.clear();
     this.key = '';

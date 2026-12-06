@@ -1,7 +1,8 @@
-import './board.js';
+import { initBoard } from './board.js';
 import { validateBoardItem } from './board-schema.js';
 import { Classroom, VOICES, parseRoomCommand } from './classroom.js';
 import { BoardSync } from './board-sync.js';
+import { TEACHER_PROMPT } from './teacher-prompt.js';
 
 export { validateBoardItem };
 
@@ -77,7 +78,7 @@ export class GeminiRoom {
     this.opened = false;
   }
 
-  async connect(apiKey, voice = { role: 'patient class teacher', voice: 'Aoede' }) {
+  async connect(apiKey, voice = { id: 'teacher', role: 'patient class teacher', voice: 'Aoede' }) {
     if (typeof apiKey !== 'string' || !apiKey.trim()) throw new Error('Enter your Gemini API key, or select mock mode.');
     const token = await requestEphemeralToken(apiKey.trim(), this.fetchImpl);
     return new Promise((resolve, reject) => {
@@ -95,7 +96,7 @@ export class GeminiRoom {
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice.voice || 'Aoede' } } },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          systemInstruction: { parts: [{ text: `You are ${voice.role}. Speak naturally and briefly, in one or two sentences per turn. Stay in your role. Explain ideas conversationally. Do not claim to write to a board; the learner controls the board.` }] },
+          systemInstruction: { parts: [{ text: voice.id === 'teacher' ? TEACHER_PROMPT : `You are ${voice.role}. Speak naturally and briefly. Stay in your role. The learner controls the board.` }] },
         } }));
       };
       socket.onmessage = (event) => {
@@ -209,30 +210,20 @@ function initPage() {
       $('#shared-board-status').textContent = message;
       $('#shared-board-status').dataset.state = isError ? 'error' : 'connected';
     },
-    onRemote: (message) => {
-      if (message.type === 'snapshot') {
-        window.classBoard.applyRemoteClear();
-        for (const card of message.items) window.classBoard.applyRemote(card.speaker, card.item);
-      } else if (message.type === 'add') window.classBoard.applyRemote(message.card.speaker, message.card.item);
-      else if (message.type === 'clear') window.classBoard.applyRemoteClear();
-    },
+    onRemote: (message) => board.applyRemote(message),
   });
+  const board = initBoard(sharedBoard);
   let active = false, muted = false, stream = null, context = null, processor = null, source = null;
   let room = null, live = false, playbackAt = 0, playbackNodes = [];
+  let playbackComplete = Promise.resolve(), finishPlayback;
 
   const setStatus = (message, state = 'connected') => { status.textContent = message; status.dataset.state = state; };
-  const addBoard = (speaker, text) => {
-    if (speaker === 'teacher') {
-      const item = makeBoardItem(text);
-      if (item) window.classBoard.add('teacher', item.text);
-    } else window.classBoard.add('question', text.slice(0, 500));
-  };
 
   function onRoomEvent(event) {
     if (event.voiceId && ['teacher', 'audio', 'turn-complete', 'interrupted'].includes(event.type) && event.voiceId !== room?.floor) return;
     if (event.type === 'ready') setStatus('Connected. Speak or type a question.');
-    if (event.type === 'learner') addBoard('You', event.text);
-    if (event.type === 'teacher') { addBoard(event.voice?.name || 'Class voice', event.text); setStatus(`${event.voice?.name || 'Class voice'} is responding.`, 'speaking'); }
+    if (event.type === 'learner') board.addTranscript('You', event.text);
+    if (event.type === 'teacher') { board.addTranscript(event.voice?.name || 'Class voice', event.text); setStatus(`${event.voice?.name || 'Class voice'} is responding.`, 'speaking'); }
     if (event.type === 'audio' && event.voiceId === room?.floor) playAudio(event.data);
     if (event.type === 'turn-complete') setStatus('Listening. Ask another question when you are ready.');
     if (event.type === 'interrupted') { flushPlayback(); setStatus('Your voice interrupted the reply. Listening to you.'); }
@@ -245,6 +236,7 @@ function initPage() {
 
   function flushPlayback() {
     playbackNodes = stopPlaybackQueue(playbackNodes); playbackAt = context?.currentTime || 0;
+    finishPlayback?.();
   }
 
   async function playAudio(data) {
@@ -257,8 +249,14 @@ function initPage() {
       for (let i = 0; i < samples.length; i += 1) channel[i] = (samples[i] < 32768 ? samples[i] : samples[i] - 65536) / 32768;
       const node = context.createBufferSource(); node.buffer = buffer; node.connect(context.destination);
       playbackAt = Math.max(playbackAt, context.currentTime);
-      node.onended = () => { playbackNodes = playbackNodes.filter((activeNode) => activeNode !== node); };
-      node.start(playbackAt); playbackAt += buffer.duration; playbackNodes.push(node);
+      node.onended = () => {
+        playbackNodes = playbackNodes.filter((activeNode) => activeNode !== node);
+        if (playbackNodes.length === 0) finishPlayback?.();
+      };
+      node.start(playbackAt);
+      if (playbackNodes.length === 0) playbackComplete = new Promise((resolve) => { finishPlayback = resolve; });
+      playbackAt += buffer.duration;
+      playbackNodes.push(node);
     } catch (_) { setStatus('Received audio could not be played. Check browser audio support.', 'error'); }
   }
 
@@ -301,11 +299,11 @@ function initPage() {
         await startMicrophone();
         const key = keyField.value.trim();
         keyField.value = '';
-        room = new Classroom({ onEvent: onRoomEvent, roomFactory: (_voice, options) => {
-          const liveRoom = options.live ? new GeminiRoom({ onEvent: options.onEvent }) : new MockRoom({ onEvent: options.onEvent, voice: _voice });
-          liveRoom.onTurnComplete = () => {};
-          return liveRoom;
-        } });
+        room = new Classroom({
+          onEvent: onRoomEvent,
+          waitForPlayback: () => playbackComplete,
+          roomFactory: (_voice, { onEvent }) => new GeminiRoom({ onEvent }),
+        });
         setStatus('Connecting directly to Gemini Live…', 'connecting');
         await room.join({ live: true, apiKey: key });
         $('#teacher-name').textContent = 'Gemini Live teacher';
@@ -338,7 +336,7 @@ function initPage() {
       if (command.type === 'call') await room.call(command.name);
       if (command.type === 'discuss') await room.discuss();
       if (command.type === 'ask') {
-        window.classBoard.add('You', command.text);
+        board.add('You', command.text);
         await room.ask(command.name, command.text);
         setStatus(`Question sent to ${room.voice(command.name).name}.`);
       }
@@ -388,8 +386,6 @@ function initPage() {
     const bytes = crypto.getRandomValues(new Uint8Array(24));
     $('#board-room-code').value = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
   });
-  document.addEventListener('quarterclass:board-add', (event) => sharedBoard.add(event.detail.speaker, event.detail.item));
-  document.addEventListener('quarterclass:board-clear', () => sharedBoard.clear());
 }
 
 if (typeof document !== 'undefined') initPage();

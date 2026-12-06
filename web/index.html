@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#101820">
   <title>Quarterclass — a live voice class</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/voices.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./voices.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
   <main class="shell">
@@ -40,7 +40,16 @@
         <div class="board-head"><div><div class="eyebrow">Session workspace</div><h2 id="board-title">Class board</h2></div><button id="clear-board" class="board-clear" type="button">Clear</button></div>
         <details class="board-builder" id="shared-board-setup"><summary>Connect a shared board</summary><form id="shared-board-form"><label for="board-endpoint">Board server WebSocket URL</label><input id="board-endpoint" type="url" autocomplete="url" placeholder="wss://your-server.example/board" required><label for="board-room-code">Shared room code</label><input id="board-room-code" minlength="16" maxlength="48" autocomplete="off" placeholder="Generate a random code" required><button class="quiet" id="generate-board-code" type="button">Generate room code</button><p class="hint">Everyone must use the same endpoint and room code. The 48-character random code is a bearer secret: share it only with class participants. Board content is sent to that server and held in memory while someone is connected.</p><p class="board-error" id="shared-board-status" role="status"></p><button class="secondary" type="submit">Connect board</button><button class="quiet" id="disconnect-board" type="button" hidden>Disconnect</button></form></details>
         <div id="board" class="board" role="log" aria-live="polite" aria-label="Class notes"><div class="board-empty"><span class="spark" aria-hidden="true">✳</span><p>Your class notes will appear here.</p><small>Try asking a question to begin.</small></div></div>
-        <details class="board-builder"><summary>Add a structured board item</summary><form id="board-item-form"><label for="board-payload">Validated JSON: note, equation, diagram, or steps</label><textarea id="board-payload" rows="4" spellcheck="false" placeholder='{"kind":"equation","expression":"a² + b² = c²","explanation":"Pythagorean theorem"}'></textarea><p class="board-error" id="board-error" role="status"></p><button class="secondary" type="submit">Add to board</button></form></details>
+        <details class="board-builder">
+          <summary>Add or highlight board work</summary>
+          <form id="board-item-form">
+            <label for="board-payload">Board JSON for a note, equation, diagram, steps, determinant, or highlight</label>
+            <textarea id="board-payload" rows="4" spellcheck="false" placeholder='{"kind":"equation","expression":"a² + b² = c²","explanation":"Pythagorean theorem"}'></textarea>
+            <p class="hint">Highlight a node in the latest diagram with <code>{"kind":"highlight","nodeIds":["your-node-id"]}</code>.</p>
+            <p class="board-error" id="board-error" role="status"></p>
+            <button class="secondary" type="submit">Apply to board</button>
+          </form>
+        </details>
         <div class="board-foot"><span class="board-indicator"></span> Notes stay in this page for this session unless a shared board is connected</div>
       </section>
     </section>

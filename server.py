@@ -1,7 +1,7 @@
 """Local-first Quarterclass room with an ephemeral mock teacher."""
 from __future__ import annotations
 
-import asyncio
+import logging
 import os
 import re
 from pathlib import Path
@@ -14,8 +14,10 @@ from quarterclass.board_sync import BoardRoom, validate_item
 
 ROOT = Path(__file__).resolve().parent
 MAX_MESSAGE = 4096
-MAX_BOARD_MESSAGE = 8192
+MAX_BOARD_MESSAGE = 48 * 1024
+BOARD_LOG = logging.getLogger("quarterclass.board")
 ROOM_CODE = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
+BOARD_ROOMS = web.AppKey("board_rooms", dict)
 
 
 def board_origin_allowed(origin: str | None) -> bool:
@@ -84,7 +86,13 @@ async def board_sync(request: web.Request) -> web.WebSocketResponse:
     ws = web.WebSocketResponse(max_msg_size=MAX_BOARD_MESSAGE, heartbeat=20)
     await ws.prepare(request)
     room_code = None
-    board_rooms: dict[str, BoardRoom] = request.app["board_rooms"]
+    board_room = None
+    board_rooms: dict[str, BoardRoom] = request.app[BOARD_ROOMS]
+
+    async def reject(reason: str, message: str) -> None:
+        BOARD_LOG.warning("Board request rejected (%s)", reason)
+        await ws.send_json({"type": "error", "message": message})
+
     try:
         async for message in ws:
             if message.type != WSMsgType.TEXT:
@@ -94,64 +102,75 @@ async def board_sync(request: web.Request) -> web.WebSocketResponse:
             try:
                 payload = message.json()
             except ValueError:
-                await ws.send_json({"type": "error", "message": "Invalid board message."})
+                await reject("invalid message", "Invalid board message.")
                 continue
             if not isinstance(payload, dict):
-                await ws.send_json({"type": "error", "message": "Invalid board message."})
+                await reject("invalid message", "Invalid board message.")
                 continue
             kind = payload.get("type")
             if kind == "join":
                 code = payload.get("room")
-                if room_code is not None or not isinstance(code, str) or not ROOM_CODE.fullmatch(code):
-                    await ws.send_json({"type": "error", "message": "Use a room code with 16–48 letters, numbers, _ or -."})
+                if board_room is not None or not isinstance(code, str) or not ROOM_CODE.fullmatch(code):
+                    await reject("invalid join", "Use a room code with 16–48 letters, numbers, _ or -.")
                     continue
-                room_code = code
-                board_room = board_rooms.setdefault(room_code, BoardRoom())
-                if len(board_room.clients) >= 24:
-                    await ws.send_json({"type": "error", "message": "This board already has 24 connections."})
-                    room_code = None
-                    continue
-                board_room.clients.add(ws)
-                await ws.send_json({"type": "snapshot", "items": board_room.items})
-                await board_room.broadcast({"type": "presence", "count": len(board_room.clients)}, exclude=ws)
-            elif room_code is None:
-                await ws.send_json({"type": "error", "message": "Join a board room first."})
-            elif kind == "add":
-                item = validate_item(payload.get("item"))
-                if item is None:
-                    await ws.send_json({"type": "error", "message": "That board item is not supported."})
-                    continue
-                board_room = board_rooms[room_code]
-                if len(board_room.items) >= 100:
-                    await ws.send_json({"type": "error", "message": "This board has reached its 100-item limit. Clear it to continue."})
-                    continue
-                speaker = payload.get("speaker", "Class")
-                if not isinstance(speaker, str) or len(speaker) > 32:
-                    speaker = "Class"
-                card = {"id": board_room.next_id, "speaker": speaker, "item": item}
-                board_room.next_id += 1
-                board_room.items.append(card)
-                await board_room.broadcast({"type": "add", "card": card})
-            elif kind == "clear":
-                board_room = board_rooms[room_code]
-                board_room.items.clear()
-                await board_room.broadcast({"type": "clear"})
-            else:
-                await ws.send_json({"type": "error", "message": "Unsupported board message."})
+                while True:
+                    candidate = board_rooms.setdefault(code, BoardRoom())
+                    async with candidate.lock:
+                        if board_rooms.get(code) is not candidate:
+                            continue
+                        if len(candidate.clients) >= 24:
+                            await reject("connection limit", "This board already has 24 connections.")
+                            break
+                        room_code, board_room = code, candidate
+                        await ws.send_json({"type": "snapshot", "items": board_room.items})
+                        board_room.clients.add(ws)
+                        await board_room.broadcast({"type": "presence", "count": len(board_room.clients)}, exclude=ws)
+                        break
+                continue
+            if board_room is None:
+                await reject("room required", "Join a board room first.")
+                continue
+            async with board_room.lock:
+                if kind == "add":
+                    item = validate_item(payload.get("item"))
+                    if item is None:
+                        await reject("invalid item", "That board item is not supported.")
+                        continue
+                    if len(board_room.items) >= 100:
+                        await reject("item limit", "This board has reached its 100-item limit. Clear it to continue.")
+                        continue
+                    speaker = payload.get("speaker", "Class")
+                    if not isinstance(speaker, str) or len(speaker) > 32:
+                        speaker = "Class"
+                    card = {"id": board_room.next_id, "speaker": speaker, "item": item}
+                    board_room.next_id += 1
+                    board_room.items.append(card)
+                    await board_room.broadcast({"type": "add", "card": card})
+                elif kind == "highlight":
+                    update = board_room.highlight(payload.get("cardId"), payload.get("nodeIds"))
+                    if update is None:
+                        await reject("invalid highlight", "Highlight an existing diagram using its node IDs.")
+                        continue
+                    await board_room.broadcast(update)
+                elif kind == "clear":
+                    board_room.items.clear()
+                    await board_room.broadcast({"type": "clear"})
+                else:
+                    await reject("unsupported operation", "Unsupported board message.")
     finally:
-        if room_code in board_rooms:
-            board_room = board_rooms[room_code]
-            board_room.clients.discard(ws)
-            if not board_room.clients:
-                board_rooms.pop(room_code, None)
-            else:
-                await board_room.broadcast({"type": "presence", "count": len(board_room.clients)})
+        if board_room is not None:
+            async with board_room.lock:
+                board_room.clients.discard(ws)
+                if board_room.clients:
+                    await board_room.broadcast({"type": "presence", "count": len(board_room.clients)})
+                if not board_room.clients and board_rooms.get(room_code) is board_room:
+                    del board_rooms[room_code]
     return ws
 
 
 def create_app() -> web.Application:
     app = web.Application(client_max_size=MAX_MESSAGE)
-    app["board_rooms"] = {}
+    app[BOARD_ROOMS] = {}
     app.router.add_get("/", index)
     app.router.add_get("/static/{name}", assets)
     app.router.add_get("/room", room)

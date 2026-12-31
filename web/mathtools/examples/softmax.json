@@ -1,0 +1,57 @@
+{
+  "v": 1,
+  "id": "softmax_temp",
+  "title": "Softmax and temperature scaling",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "sm",
+      "type": "softmax",
+      "at": "main",
+      "labels": ["cat", "dog", "car", "sky"],
+      "props": { "logits": [2.6, 1.5, 0.4, -0.8], "T": 1.0 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "p_i = \\frac{\\col{kappa}{e}^{{\\col{lmin}{z_i}}/{\\col{lmax}{T}}}}{\\sum_j \\col{kappa}{e}^{{\\col{lmin}{z_j}}/{\\col{lmax}{T}}}}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "sm",
+      "title": "Distribution stats",
+      "lines": [
+        { "label": "Temperature T", "q": "T", "tok": "lmax" },
+        { "label": "Max probability", "q": "max_p", "tok": "grad" },
+        { "label": "Entropy H (nats)", "q": "entropy", "tok": "area" },
+        { "label": "Perplexity exp(H)", "q": "perplexity", "tok": "kappa" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "s1", "say": "Start at T = 1: exponentiate the logits and divide by their sum.", "ops": [] },
+    { "id": "s2", "say": "Lower temperature T toward 0.25: the largest logit dominates and entropy drops.", "ops": [
+      { "op": "set", "target": "sm", "props": { "T": 0.25 }, "dur": 2.0 },
+      { "op": "set", "target": "eq", "props": { "emph": ["lmax", "grad"] }, "dur": 0 }
+    ]},
+    { "id": "s3", "say": "Raise temperature T to 3.0: probabilities flatten toward uniform and entropy grows.", "ops": [
+      { "op": "set", "target": "sm", "props": { "T": 3.0 }, "dur": 2.2 },
+      { "op": "set", "target": "eq", "props": { "emph": ["lmax", "kappa"] }, "dur": 0 }
+    ]},
+    { "id": "s4", "say": "Back to T = 1.0: balanced sampling between confident and diverse choices.", "ops": [
+      { "op": "set", "target": "sm", "props": { "T": 1.0 }, "dur": 1.2 },
+      { "op": "set", "target": "eq", "props": { "emph": [] }, "dur": 0 }
+    ]}
+  ]
+}

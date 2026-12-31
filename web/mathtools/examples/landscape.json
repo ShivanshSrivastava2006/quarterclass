@@ -1,0 +1,90 @@
+{
+ "v": 1,
+ "id": "land_demo",
+ "title": "Loss landscape",
+ "tools": [
+  {
+   "id": "land",
+   "type": "landscape",
+   "at": "main",
+   "props": {
+    "lmax": 10,
+    "lmin": 1,
+    "alpha": 0.15,
+    "n": 0,
+    "grad": 1,
+    "perp": 1
+   }
+  },
+  {
+   "id": "ro",
+   "type": "readout",
+   "from": "land",
+   "title": "Hessian",
+   "lines": [
+    {
+     "label": "lambda_max",
+     "q": "lmax",
+     "tok": "lmax"
+    },
+    {
+     "label": "lambda_min",
+     "q": "lmin",
+     "tok": "lmin"
+    },
+    {
+     "label": "kappa",
+     "q": "kappa",
+     "tok": "kappa"
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "l1",
+   "say": "Gradients are perpendicular to the contours.",
+   "ops": []
+  },
+  {
+   "id": "l2",
+   "say": "Descend with one learning rate.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 10,
+      "grad": 0.2,
+      "perp": 0
+     },
+     "dur": 3
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "say": "Standardise: the ellipse becomes a circle.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "std": 1,
+      "n": 0,
+      "alpha": 0.8
+     },
+     "dur": 2.5
+    },
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 6
+     },
+     "dur": 2
+    }
+   ]
+  }
+ ]
+}

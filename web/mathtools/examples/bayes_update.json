@@ -1,0 +1,82 @@
+{
+  "v": 1,
+  "id": "bayes_update",
+  "title": "Bayesian updating: prior, likelihood, posterior and base-rate PPV",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "lmax": "#ff6b6b"
+  },
+  "tools": [
+    {
+      "id": "bu",
+      "type": "bayes_update",
+      "at": "main",
+      "props": {
+        "mode": "beta_binomial",
+        "prior_a": 2,
+        "prior_b": 2,
+        "obs_heads": 0,
+        "obs_tails": 0,
+        "prevalence": 0.05,
+        "sensitivity": 0.95,
+        "specificity": 0.9
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{grad}{P(\\theta\\mid D)} \\propto \\col{kappa}{P(D\\mid\\theta)}\\,\\col{lmin}{P(\\theta)}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "bu",
+      "title": "Posterior summary",
+      "lines": [
+        { "label": "Prior mean", "q": "prior_mean", "tok": "lmin" },
+        { "label": "Posterior mean", "q": "post_mean", "tok": "grad" },
+        { "label": "Posterior SD", "q": "post_sd", "tok": "kappa" },
+        { "label": "Diagnostic PPV", "q": "ppv", "tok": "lmax" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "b1",
+      "say": "Start with a symmetric Beta(2, 2) prior centered at 0.5 before seeing any coin flips.",
+      "ops": [
+        { "op": "set", "target": "eq", "props": { "emph": ["lmin"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "b2",
+      "say": "Observe 7 heads and 3 tails: the conjugate posterior shifts to Beta(9, 5) with mean 0.643.",
+      "ops": [
+        { "op": "set", "target": "bu", "props": { "obs_heads": 7, "obs_tails": 3 }, "dur": 1.6 },
+        { "op": "set", "target": "eq", "props": { "emph": ["kappa", "grad"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "b3",
+      "say": "With 28 heads and 12 tails, the likelihood dominates the prior and posterior uncertainty shrinks.",
+      "ops": [
+        { "op": "set", "target": "bu", "props": { "obs_heads": 28, "obs_tails": 12 }, "dur": 1.6 },
+        { "op": "set", "target": "eq", "props": { "emph": ["grad"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "b4",
+      "say": "In medical screening with 2% base rate, false positives still outnumber true positives so PPV is only 16.2%.",
+      "ops": [
+        { "op": "set", "target": "bu", "props": { "mode": "diagnostic_area", "prevalence": 0.02 }, "dur": 0.4 },
+        { "op": "set", "target": "eq", "props": { "emph": [] }, "dur": 0 }
+      ]
+    }
+  ]
+}

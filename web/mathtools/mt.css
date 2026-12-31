@@ -1,0 +1,19 @@
+.mt-root{width:1280px;height:720px;display:grid;grid-template-columns:780px 1fr;grid-template-rows:1fr auto;gap:10px;padding:10px;background:#0b0f19;color:#f3f4f6;font-family:Inter,system-ui,sans-serif;box-sizing:border-box;overflow:hidden}
+.mt-main{grid-column:1;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.mt-side{grid-column:2;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden}
+.mt-card{background:#161e2e;border:1px solid #394861;border-radius:12px;padding:8px;transition:opacity .4s;box-sizing:border-box}
+.mt-side .mt-card{flex:0 0 auto;min-width:0}
+.mt-main .mt-card{flex:1;min-width:0;min-height:0;display:flex;justify-content:center;align-items:center;padding:6px}
+.mt-main svg{width:100%;height:100%;min-width:0;min-height:0;display:block}
+.mt-caption{grid-column:1 / span 2;font-size:clamp(18px,2.5vh,24px);line-height:1.25;display:flex;align-items:center;padding:4px 12px;color:#f3f4f6}
+.mt-math{font-size:clamp(17px,3vh,24px);line-height:1.2;overflow:visible;width:100%;box-sizing:border-box}
+.mt-math .katex-display{margin:.08em 0;overflow:visible}
+.mt-math-line{width:100%}
+.mt-title{font-weight:700;font-size:16px;color:#95bfff;margin:0 0 4px}
+.mt-row{display:flex;justify-content:space-between;gap:8px;font-size:clamp(16px,2.4vh,21px);line-height:1.22;padding:2px 6px}
+.mt-row.warn{color:#ff6b6b;font-weight:700}
+.mt-table table,.mt-table{font-size:clamp(15px,2.2vh,19px)}
+.mt-root table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.mt-root th,.mt-root td{border-bottom:1px solid #394861;padding:2px 6px;text-align:right}
+.mt-root th{color:#b7c1d2;font-weight:600}
+.mt-note{font-size:13px;color:#b7c1d2;margin-top:4px}

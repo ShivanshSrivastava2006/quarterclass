@@ -1,0 +1,200 @@
+{
+  "v": 1,
+  "id": "em_field_lines",
+  "title": "Electric field, equipotentials and Gauss flux",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc",
+    "lmax": "#ff6b6b",
+    "path": "#ffa94d"
+  },
+  "tools": [
+    {
+      "id": "em",
+      "type": "em_field_lines",
+      "at": "main",
+      "props": {
+        "charges": [
+          -1,
+          0,
+          2,
+          2.5,
+          0,
+          -2
+        ],
+        "show_pot": true,
+        "show_flux_loop": true,
+        "loop_r": 0.6,
+        "test_pos": [
+          0.8,
+          1.2
+        ]
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{kappa}{\\oint \\mathbf{E}\\cdot\\mathbf{n}\\,dl}=2\\pi\\,\\col{lmax}{Q_{enc}},\\quad \\mathbf{E}=-\\nabla V"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "em",
+      "title": "Field metrics",
+      "lines": [
+        {
+          "label": "Flux through loop",
+          "q": "flux",
+          "tok": "kappa"
+        },
+        {
+          "label": "Enclosed charge",
+          "q": "q_enc",
+          "tok": "lmax"
+        },
+        {
+          "label": "|E| at test point",
+          "q": "e_mag",
+          "tok": "grad"
+        },
+        {
+          "label": "V at test point",
+          "q": "v_test",
+          "tok": "area"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "e1",
+      "say": "Two opposite line charges make a dipole; the small yellow loop encloses nothing so its net flux is zero.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "say": "Grow the loop until it swallows only the positive charge: the net outward flux jumps to 2 pi times that charge.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "em",
+          "props": {
+            "loop_r": 1.8
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa",
+              "lmax"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "say": "Grow it further to enclose both charges: they cancel and the net flux returns to zero.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "em",
+          "props": {
+            "loop_r": 3.3
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmax"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "e4",
+      "say": "Weaken the negative charge: now the loop encloses a net positive charge and the flux is back, equal to 2 pi Q.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "em",
+          "props": {
+            "charges": [
+              -1,
+              0,
+              2,
+              2.5,
+              0,
+              -1
+            ]
+          },
+          "dur": 0.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa",
+              "lmax"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "e5",
+      "say": "The green contour is the equipotential through the test point; the field arrow there always crosses it at a right angle.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "em",
+          "props": {
+            "test_pos": [
+              0.2,
+              1.8
+            ]
+          },
+          "dur": 1.2
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "grad"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

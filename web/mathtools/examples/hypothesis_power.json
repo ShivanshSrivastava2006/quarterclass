@@ -1,0 +1,79 @@
+{
+  "v": 1,
+  "id": "hypothesis_power",
+  "title": "Hypothesis testing: significance alpha, Type II error beta and power",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "area": "#b197fc",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f"
+  },
+  "tools": [
+    {
+      "id": "hp",
+      "type": "hypothesis_power",
+      "at": "main",
+      "props": {
+        "effect_d": 0.5,
+        "n": 16,
+        "alpha": 0.05,
+        "two_tailed": true
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{grad}{\\text{Power}} = 1 - \\col{kappa}{\\beta},\\quad \\col{area}{\\delta} = d\\sqrt{n}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "hp",
+      "title": "Test metrics",
+      "lines": [
+        { "label": "Shift δ = d√n", "q": "delta", "tok": "area" },
+        { "label": "Critical z", "q": "z_crit", "tok": "lmax" },
+        { "label": "Type II error β", "q": "beta", "tok": "kappa" },
+        { "label": "Power (1 − β)", "q": "power", "tok": "grad" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "h1",
+      "say": "With medium effect d = 0.5 and n = 16, H0 and H1 overlap heavily so power is only 51.6%.",
+      "ops": [
+        { "op": "set", "target": "eq", "props": { "emph": ["kappa", "area"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "h2",
+      "say": "Increase sample size to n = 45: H1 shifts right as root n grows and power clears 90%.",
+      "ops": [
+        { "op": "set", "target": "hp", "props": { "n": 45 }, "dur": 1.6 },
+        { "op": "set", "target": "eq", "props": { "emph": ["grad", "area"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "h3",
+      "say": "Tighten significance from 0.05 to 0.01: the red threshold moves right, raising beta and lowering power.",
+      "ops": [
+        { "op": "set", "target": "hp", "props": { "alpha": 0.01 }, "dur": 1.4 },
+        { "op": "set", "target": "eq", "props": { "emph": ["kappa"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "h4",
+      "say": "With a one-tailed test at alpha = 0.05 and d = 0.7, almost all H1 mass lies in the rejection region.",
+      "ops": [
+        { "op": "set", "target": "hp", "props": { "effect_d": 0.7, "alpha": 0.05, "two_tailed": false }, "dur": 1.4 },
+        { "op": "set", "target": "eq", "props": { "emph": [] }, "dur": 0 }
+      ]
+    }
+  ]
+}

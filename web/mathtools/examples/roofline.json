@@ -1,0 +1,55 @@
+{
+  "v": 1,
+  "id": "roofline_decode",
+  "title": "Arithmetic intensity: decode vs prefill on an A100 roofline",
+  "colors": {
+    "bw": "#4dd2ff",
+    "comp": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f"
+  },
+  "tools": [
+    {
+      "id": "rf",
+      "type": "roofline",
+      "at": "main",
+      "title": "A100 BF16 Roofline (312 TF/s, 2.0 TB/s)",
+      "props": { "peak_flops": 312, "bw": 2.0, "batch": 1, "show_ridge": 1 },
+      "kernels": [
+        { "name": "Decode Proj", "ai": 1.0, "eff": 0.8, "tok": "bw", "scalable": true, "d_model": 256 },
+        { "name": "Softmax/Norm", "ai": 2.5, "eff": 0.72, "tok": "kappa", "scalable": false },
+        { "name": "Prefill Matmul", "ai": 450, "eff": 0.9, "tok": "comp", "scalable": false }
+      ]
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\text{Perf} = \\min\\!\\left(\\col{comp}{\\text{Peak}},\\; \\col{bw}{\\text{BW}}\\cdot \\text{AI}\\right)"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "rf",
+      "title": "Decode kernel",
+      "lines": [
+        { "label": "Batch size", "q": "batch", "tok": "kappa" },
+        { "label": "Ridge AI*", "q": "ridge_ai", "tok": "kappa" },
+        { "label": "Decode AI", "q": "k0_ai", "tok": "bw" },
+        { "label": "Decode TFLOP/s", "q": "k0_perf", "tok": "bw" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "r1", "say": "At batch size 1, decode sits far left of the ridge: completely memory-bandwidth bound.", "ops": [] },
+    { "id": "r2", "say": "Increase batch size to 32: weights are reused, sliding decode up the bandwidth slope.", "ops": [
+      { "op": "set", "target": "rf", "props": { "batch": 32 }, "dur": 1.8 }
+    ]},
+    { "id": "r3", "say": "At batch size 256, arithmetic intensity crosses near the compute ceiling.", "ops": [
+      { "op": "set", "target": "rf", "props": { "batch": 256 }, "dur": 1.8 }
+    ]}
+  ]
+}

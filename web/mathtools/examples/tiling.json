@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "id": "tiling_sram",
+  "title": "Tiled matrix multiplication and HBM bandwidth reuse",
+  "colors": {
+    "row": "#4dd2ff",
+    "col": "#ffa94d",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f"
+  },
+  "tools": [
+    {
+      "id": "tl",
+      "type": "tiling",
+      "at": "main",
+      "props": { "M": 8, "N": 8, "K": 8, "tile": 2, "step": 0, "bpe": 2 }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "tl",
+      "title": "SRAM / HBM counters",
+      "lines": [
+        { "label": "Tile steps done", "q": "step", "tok": "kappa" },
+        { "label": "Total tile steps", "q": "total_steps", "tok": "row" },
+        { "label": "Tiled HBM bytes", "q": "hbm_bytes", "tok": "grad" },
+        { "label": "Naive HBM bytes", "q": "naive_hbm", "tok": "col" },
+        { "label": "FLOPs executed", "q": "flops", "tok": "kappa" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "k1", "say": "Partition 8x8 matrices into 2x2 tiles that fit in fast on-chip SRAM.", "ops": [] },
+    { "id": "k2", "say": "Step through the first output tile: A and B blocks load once and accumulate in SRAM.", "ops": [
+      { "op": "set", "target": "tl", "props": { "step": 8 }, "dur": 1.8 }
+    ]},
+    { "id": "k3", "say": "Finish all 64 tile iterations: tiled HBM traffic is T times smaller than naive.", "ops": [
+      { "op": "set", "target": "tl", "props": { "step": 64 }, "dur": 2.2 }
+    ]}
+  ]
+}

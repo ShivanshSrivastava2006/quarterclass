@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "id": "vector_proj",
+  "title": "Basis, span, and orthogonal projection",
+  "colors": {
+    "i": "#7bd88f",
+    "lmin": "#4dd2ff",
+    "proj": "#ffd166",
+    "res": "#ff6b6b"
+  },
+  "tools": [
+    {
+      "id": "vec",
+      "type": "vectors",
+      "at": "main",
+      "props": { "u": [3.2, 1.2], "v": [1.6, 3.0], "t": 1, "proj": 0, "span": 1, "proj_onto": "u", "zoom": 1 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{proj}{\\mathrm{proj}_u(v)} = \\frac{\\col{i}{u}\\cdot \\col{lmin}{v}}{\\|\\col{i}{u}\\|^2}\\col{i}{u},\\quad \\col{res}{r}\\perp \\col{i}{u}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "vec",
+      "title": "Dot & projection",
+      "lines": [
+        { "label": "u · v", "q": "dot", "tok": "proj" },
+        { "label": "Scale alpha", "q": "alpha", "tok": "proj" },
+        { "label": "||proj||", "q": "norm_proj", "tok": "proj" },
+        { "label": "||residual||", "q": "norm_res", "tok": "res" },
+        { "label": "Angle (deg)", "q": "angle_deg", "tok": "lmin" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "v1", "say": "Vector u defines a 1D line: its span. Vector v sits off that line.", "ops": [] },
+    { "id": "v2", "say": "Slide out the orthogonal projection onto u: the residual makes a right angle.", "ops": [
+      { "op": "set", "target": "vec", "props": { "proj": 1 }, "dur": 1.6 }
+    ]},
+    { "id": "v3", "say": "Rotate v closer to u: the projection grows while the residual shrinks.", "ops": [
+      { "op": "set", "target": "vec", "props": { "v": [2.8, 1.9] }, "dur": 1.6 }
+    ]}
+  ]
+}

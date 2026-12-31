@@ -1,0 +1,99 @@
+{
+ "v": 1,
+ "id": "outer_demo",
+ "title": "Matrix multiplication as outer products",
+ "tools": [
+  {
+   "id": "mm",
+   "type": "matmul",
+   "A": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     4,
+     5,
+     6
+    ]
+   ],
+   "B": [
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     11,
+     12
+    ]
+   ],
+   "props": {
+    "step": 0,
+    "mode": "outer"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "id": "o1",
+   "say": "Same product, sliced the other way: column k of A times row k of B.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 0.01
+     },
+     "dur": 0
+    }
+   ]
+  },
+  {
+   "id": "o2",
+   "say": "One outer product fills the whole result.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 1
+     },
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "id": "o3",
+   "say": "Add the second.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 2
+     },
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "id": "o4",
+   "say": "And the third: the same C as before.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 3
+     },
+     "dur": 0.8
+    }
+   ]
+  }
+ ]
+}

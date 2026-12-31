@@ -1,0 +1,347 @@
+{
+ "v": 1,
+ "id": "gd_zigzag",
+ "title": "Why unscaled features make gradient descent zig-zag",
+ "colors": {
+  "lmax": "#ff6b6b",
+  "lmin": "#4dd2ff",
+  "kappa": "#ffd166",
+  "grad": "#7bd88f"
+ },
+ "tools": [
+  {
+   "id": "land",
+   "type": "landscape",
+   "at": "main",
+   "props": {
+    "lmax": 1,
+    "lmin": 1,
+    "alpha": 0.15,
+    "n": 0,
+    "grad": 0,
+    "axes": 0,
+    "perp": 0,
+    "std": 0
+   }
+  },
+  {
+   "id": "eq",
+   "type": "math",
+   "at": "side",
+   "visible": false,
+   "props": {
+    "tex": "f(x,y)=\\tfrac12\\left(\\col{lmax}{\\lambda_{\\max}}\\,x^2+\\col{lmin}{\\lambda_{\\min}}\\,y^2\\right)"
+   }
+  },
+  {
+   "id": "ro",
+   "type": "readout",
+   "at": "side",
+   "visible": false,
+   "from": "land",
+   "title": "Live numbers",
+   "lines": [
+    {
+     "label": "λmax",
+     "q": "lmax",
+     "tok": "lmax"
+    },
+    {
+     "label": "λmin",
+     "q": "lmin",
+     "tok": "lmin"
+    },
+    {
+     "label": "κ = max/min",
+     "q": "kappa",
+     "tok": "kappa"
+    },
+    {
+     "label": "α (learning rate)",
+     "q": "alpha",
+     "tok": "path"
+    },
+    {
+     "label": "α must be < 2/λmax =",
+     "q": "alpha_crit",
+     "tok": "lmax"
+    },
+    {
+     "label": "best-α rate (κ−1)/(κ+1)",
+     "q": "rate",
+     "tok": "kappa"
+    }
+   ]
+  },
+  {
+   "id": "t1",
+   "type": "table",
+   "from": "land",
+   "at": "side",
+   "visible": false,
+   "rows": 2,
+   "title": "Before standardising  (alpha = 0.15)",
+   "with": {
+    "std": 0,
+    "alpha": 0.15,
+    "lmax": 12,
+    "lmin": 1
+   }
+  },
+  {
+   "id": "t2",
+   "type": "table",
+   "from": "land",
+   "at": "side",
+   "visible": false,
+   "rows": 2,
+   "title": "After standardising  (alpha = 0.8)",
+   "with": {
+    "std": 1,
+    "alpha": 0.8,
+    "lmax": 12,
+    "lmin": 1
+   }
+  }
+ ],
+ "steps": [
+  {
+   "id": "p1",
+   "say": "Two features on the same scale: the loss bowl has circular contours.",
+   "ops": []
+  },
+  {
+   "id": "p1b",
+   "say": "Now let feature x grow in scale: the circles squash into ellipses. Steep along x, shallow along y.",
+   "ops": [
+    {
+     "op": "show",
+     "target": "eq",
+     "dur": 0.5
+    },
+    {
+     "op": "show",
+     "target": "ro",
+     "dur": 0.5
+    },
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "lmax": 12
+     },
+     "dur": 2.5
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "say": "The gradient points straight uphill, so it is perpendicular to every contour.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "grad": 1,
+      "perp": 1
+     },
+     "dur": 0.8
+    },
+    {
+     "op": "set",
+     "target": "eq",
+     "props": {
+      "tex": "\\nabla f=\\left(\\col{lmax}{\\lambda_{\\max}}\\,x,\\ \\col{lmin}{\\lambda_{\\min}}\\,y\\right)",
+      "emph": [
+       "lmax",
+       "lmin"
+      ]
+     },
+     "dur": 0
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "say": "Take one step with a single learning rate, alpha.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "grad": 0.15,
+      "perp": 0,
+      "n": 1
+     },
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "id": "p3b",
+   "say": "Step two. The x coordinate flips sign: alpha times lambda-max overshoots the narrow valley.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 2
+     },
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "id": "p3c",
+   "say": "Keep going: it zig-zags across the valley while creeping along it.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 12
+     },
+     "dur": 3.5
+    }
+   ]
+  },
+  {
+   "id": "p3d",
+   "say": "Make alpha small and it stops zig-zagging, but now it crawls along the shallow direction.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 0,
+      "alpha": 0.012
+     },
+     "dur": 0
+    },
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 40
+     },
+     "dur": 3.5
+    }
+   ]
+  },
+  {
+   "id": "p4",
+   "say": "The two curvatures are the Hessian eigenvalues: they are the squared inverse axes of the ellipse. Their ratio is the condition number kappa.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 0,
+      "alpha": 0.15,
+      "axes": 1,
+      "grad": 0
+     },
+     "dur": 0.8
+    },
+    {
+     "op": "set",
+     "target": "eq",
+     "props": {
+      "tex": "\\col{kappa}{\\kappa}=\\frac{\\col{lmax}{\\lambda_{\\max}}}{\\col{lmin}{\\lambda_{\\min}}},\\qquad \\rho=\\frac{\\col{kappa}{\\kappa}-1}{\\col{kappa}{\\kappa}+1}\\approx 1-\\frac{2}{\\col{kappa}{\\kappa}}",
+      "emph": [
+       "lmax",
+       "lmin",
+       "kappa"
+      ]
+     },
+     "dur": 0
+    }
+   ]
+  },
+  {
+   "id": "p4b",
+   "say": "The best single learning rate still contracts only by rho per step: the bigger kappa, the slower.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "alpha": 0.1538
+     },
+     "dur": 0.8
+    },
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 20
+     },
+     "dur": 3
+    }
+   ]
+  },
+  {
+   "id": "p5",
+   "say": "Standardise the feature: divide x by its scale. The ellipse morphs into a circle and kappa becomes one.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 0
+     },
+     "dur": 0
+    },
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "std": 1,
+      "alpha": 0.8
+     },
+     "dur": 3
+    }
+   ]
+  },
+  {
+   "id": "p5b",
+   "say": "Now every direction has the same curvature: the path is a straight line to the minimum.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "land",
+     "props": {
+      "n": 5
+     },
+     "dur": 2
+    }
+   ]
+  },
+  {
+   "id": "p6",
+   "say": "The numbers, two steps each: before, then after standardising.",
+   "ops": [
+    {
+     "op": "hide",
+     "target": "eq",
+     "dur": 0.3
+    },
+    {
+     "op": "hide",
+     "target": "ro",
+     "dur": 0.3
+    },
+    {
+     "op": "show",
+     "target": "t1",
+     "dur": 0.5
+    },
+    {
+     "op": "show",
+     "target": "t2",
+     "dur": 0.5
+    }
+   ]
+  }
+ ]
+}

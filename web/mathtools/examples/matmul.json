@@ -1,0 +1,117 @@
+{
+ "v": 1,
+ "id": "matmul_demo",
+ "title": "Matrix multiplication",
+ "tools": [
+  {
+   "id": "mm",
+   "type": "matmul",
+   "A": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     4,
+     5,
+     6
+    ]
+   ],
+   "B": [
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     11,
+     12
+    ]
+   ],
+   "props": {
+    "step": 0
+   }
+  }
+ ],
+ "steps": [
+  {
+   "id": "m0",
+   "say": "A is 2 by 3, B is 3 by 2, so C is 2 by 2.",
+   "ops": []
+  },
+  {
+   "id": "m1",
+   "say": "Each entry of C is one row of A dotted with one column of B.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 0.01
+     },
+     "dur": 0
+    }
+   ]
+  },
+  {
+   "id": "m2",
+   "say": "Row 1 times column 1.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 1
+     },
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "id": "m3",
+   "say": "Next: row 1 with column 2.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 2
+     },
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "id": "m4",
+   "say": "Then the second row.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 3
+     },
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "id": "m5",
+   "say": "Finished: four dot products.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "mm",
+     "props": {
+      "step": 4
+     },
+     "dur": 0.8
+    }
+   ]
+  }
+ ]
+}

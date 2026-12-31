@@ -1,0 +1,226 @@
+{
+  "v": 1,
+  "id": "quantum_well_1d",
+  "title": "Quantum wavefunctions in 1D",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc",
+    "lmax": "#ff6b6b",
+    "path": "#ffa94d"
+  },
+  "tools": [
+    {
+      "id": "qw",
+      "type": "quantum_well_1d",
+      "at": "main",
+      "props": {
+        "potential": "inf_well",
+        "n_states": [
+          1
+        ],
+        "weights": [
+          1
+        ],
+        "barrier_v": 2.5,
+        "t": 0
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{lmin}{E_n}=\\frac{n^2\\pi^2}{2},\\quad \\col{grad}{\\int|\\psi|^2dx}=1"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "qw",
+      "title": "Quantum metrics",
+      "lines": [
+        {
+          "label": "Energy level 1",
+          "q": "e1",
+          "tok": "lmin"
+        },
+        {
+          "label": "Mean energy",
+          "q": "mean_e",
+          "tok": "kappa"
+        },
+        {
+          "label": "Norm",
+          "q": "norm",
+          "tok": "grad"
+        },
+        {
+          "label": "Transmission T",
+          "q": "trans",
+          "tok": "lmax"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "q1",
+      "say": "A particle in a box in its lowest state: one half-wave, probability piled in the middle, total probability exactly one.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "say": "Mix the first two states and the probability sloshes from side to side at the energy-difference frequency.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "qw",
+          "props": {
+            "n_states": [
+              1,
+              2
+            ],
+            "weights": [
+              1,
+              1
+            ],
+            "t": 0.3
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "say": "In a harmonic well the levels are evenly spaced and the same wave-mixing idea applies.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "qw",
+          "props": {
+            "potential": "harmonic",
+            "n_states": [
+              1,
+              2,
+              3
+            ],
+            "weights": [
+              1,
+              1,
+              1
+            ],
+            "t": 1
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "grad"
+            ]
+          },
+          "dur": 0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "tex": "\\col{lmin}{E_\\nu}=\\nu+\\tfrac12,\\quad \\col{grad}{\\int|\\psi|^2dx}=1"
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "q4",
+      "say": "Send a wave at a barrier higher than its energy: inside the barrier it decays exponentially but a fraction tunnels through.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "qw",
+          "props": {
+            "potential": "barrier",
+            "n_states": [
+              3
+            ],
+            "weights": [
+              1
+            ],
+            "barrier_v": 2.5,
+            "t": 1
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmax"
+            ]
+          },
+          "dur": 0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "tex": "\\col{lmax}{T}=\\left[1+\\frac{V_0^2\\sinh^2\\kappa a}{4E(V_0-E)}\\right]^{-1},\\quad \\psi\\sim e^{-\\kappa x}"
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "say": "Raise the barrier height and the transmitted fraction falls sharply.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "qw",
+          "props": {
+            "barrier_v": 4.5
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmax",
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

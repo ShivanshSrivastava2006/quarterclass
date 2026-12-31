@@ -1,0 +1,71 @@
+{
+  "v": 1,
+  "id": "memory_bars",
+  "title": "Training memory per 1B parameters across precisions",
+  "colors": {
+    "k0": "#4dd2ff",
+    "k1": "#ffd166",
+    "k2": "#ff6b6b",
+    "k3": "#7bd88f"
+  },
+  "tools": [
+    {
+      "id": "br",
+      "type": "bars",
+      "at": "main",
+      "title": "Memory per 1B parameters (Adam)",
+      "props": { "unit": "GB", "reveal": 0, "mix": 0 },
+      "items": [
+        {
+          "label": "FP32 Adam",
+          "segments": [
+            { "name": "Weights", "count": 1e9, "dtype": "fp32", "scale": 1e9, "tok": "k0" },
+            { "name": "Grads", "count": 1e9, "dtype": "fp32", "scale": 1e9, "tok": "k1" },
+            { "name": "Optimizer (m,v)", "count": 2e9, "dtype": "fp32", "scale": 1e9, "tok": "k2" }
+          ]
+        },
+        {
+          "label": "BF16 Mixed",
+          "segments": [
+            { "name": "Weights", "count": 1e9, "dtype": "bf16", "scale": 1e9, "tok": "k0" },
+            { "name": "Grads", "count": 1e9, "dtype": "bf16", "scale": 1e9, "tok": "k1" },
+            { "name": "Optimizer (m,v)", "count": 3e9, "dtype": "fp32", "scale": 1e9, "tok": "k2" }
+          ],
+          "alt_segments": [
+            { "name": "Weights", "count": 1e9, "dtype": "fp8", "scale": 1e9, "tok": "k0" },
+            { "name": "Grads", "count": 1e9, "dtype": "bf16", "scale": 1e9, "tok": "k1" },
+            { "name": "Optimizer (m,v)", "count": 2e9, "dtype": "bf16", "scale": 1e9, "tok": "k2" }
+          ]
+        },
+        {
+          "label": "ZeRO-3 (8 GPUs)",
+          "segments": [
+            { "name": "Weights", "count": 1.25e8, "dtype": "bf16", "scale": 1e9, "tok": "k0" },
+            { "name": "Grads", "count": 1.25e8, "dtype": "bf16", "scale": 1e9, "tok": "k1" },
+            { "name": "Optimizer (m,v)", "count": 3.75e8, "dtype": "fp32", "scale": 1e9, "tok": "k2" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "br",
+      "title": "Totals (GB / 1B params)",
+      "lines": [
+        { "label": "FP32 Adam", "q": "bar0", "tok": "k2" },
+        { "label": "Mixed / Low-bit", "q": "bar1", "tok": "k1" },
+        { "label": "ZeRO-3 / GPU", "q": "bar2", "tok": "k3" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "b1", "say": "Grow the stacked memory bars for weights, gradients, and Adam states.", "ops": [
+      { "op": "set", "target": "br", "props": { "reveal": 1 }, "dur": 1.4 }
+    ]},
+    { "id": "b2", "say": "Swap the middle bar to low-precision optimizer states: total drops sharply.", "ops": [
+      { "op": "set", "target": "br", "props": { "mix": 1 }, "dur": 1.6 }
+    ]}
+  ]
+}

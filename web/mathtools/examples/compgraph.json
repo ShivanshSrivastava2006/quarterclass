@@ -1,0 +1,59 @@
+{
+  "v": 1,
+  "id": "compgraph_bp",
+  "title": "Forward evaluation and reverse-mode autodiff chain rule",
+  "colors": {
+    "fwd": "#4dd2ff",
+    "bwd": "#ff6b6b",
+    "kappa": "#ffd166"
+  },
+  "tools": [
+    {
+      "id": "cg",
+      "type": "compgraph",
+      "at": "main",
+      "nodes": [
+        { "id": "x", "op": "input", "label": "x", "val": 2 },
+        { "id": "w", "op": "input", "label": "w", "val": -1.5 },
+        { "id": "b", "op": "input", "label": "b", "val": 4 },
+        { "id": "xw", "op": "mul", "label": "x·w" },
+        { "id": "z", "op": "add", "label": "x·w+b" },
+        { "id": "out", "op": "sigmoid", "label": "σ(z)" }
+      ],
+      "edges": [["x", "xw"], ["w", "xw"], ["xw", "z"], ["b", "z"], ["z", "out"]],
+      "props": { "phase": "both", "step": 0, "x0": 2, "x1": -1.5, "x2": 4 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\frac{\\partial L}{\\partial x} = \\col{bwd}{\\frac{\\partial L}{\\partial z}} \\cdot \\col{kappa}{\\frac{\\partial z}{\\partial x}}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "cg",
+      "title": "Values & gradients",
+      "lines": [
+        { "label": "Forward out σ(z)", "q": "out", "tok": "fwd" },
+        { "label": "∂L / ∂z", "q": "g_z", "tok": "bwd" },
+        { "label": "∂L / ∂w", "q": "g_w", "tok": "bwd" },
+        { "label": "∂L / ∂x", "q": "g_x", "tok": "kappa" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "g1", "say": "Run the forward pass in topological order from inputs x, w, b to σ(z).", "ops": [
+      { "op": "set", "target": "cg", "props": { "step": 6 }, "dur": 1.6 }
+    ]},
+    { "id": "g2", "say": "Seed output gradient 1 and propagate backward through σ and +.", "ops": [
+      { "op": "set", "target": "cg", "props": { "step": 9 }, "dur": 1.6 }
+    ]},
+    { "id": "g3", "say": "Reach inputs: multiply upstream gradient by local derivatives w and x.", "ops": [
+      { "op": "set", "target": "cg", "props": { "step": 12 }, "dur": 1.6 }
+    ]}
+  ]
+}

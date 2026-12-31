@@ -1,0 +1,80 @@
+{
+  "v": 1,
+  "id": "causal_dag",
+  "title": "Causal DAGs: confounders, d-separation, do(X) and collider bias",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "grad": "#7bd88f",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "cd",
+      "type": "causal_dag",
+      "at": "main",
+      "props": {
+        "preset": "confounder",
+        "conditioned": "",
+        "intervene": "",
+        "show_paths": true
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "P(Y\\mid \\col{area}{do(X)}) = \\sum_{\\col{kappa}{z}} P(Y\\mid X,\\col{kappa}{z})P(\\col{kappa}{z})"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "cd",
+      "title": "d-Separation check",
+      "lines": [
+        { "label": "d-Separated (X, Y)", "q": "d_separated", "tok": "lmin" },
+        { "label": "Open causal paths", "q": "open_causal", "tok": "grad" },
+        { "label": "Open bias paths", "q": "open_backdoor", "tok": "lmax" },
+        { "label": "Conditioned set", "q": "conditioned", "tok": "kappa" },
+        { "label": "Intervention", "q": "intervene", "tok": "area" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "d1",
+      "say": "A confounder Z opens the red backdoor path X <- Z -> Y, biasing observational estimates.",
+      "ops": [
+        { "op": "set", "target": "eq", "props": { "emph": ["lmax"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "d2",
+      "say": "Condition on Z: the fork is blocked, leaving only the clean causal path X -> Y.",
+      "ops": [
+        { "op": "set", "target": "cd", "props": { "conditioned": "Z" }, "dur": 0.4 },
+        { "op": "set", "target": "eq", "props": { "emph": ["kappa"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "d3",
+      "say": "Intervene with do(X): cutting the incoming edge Z -> X eliminates confounding directly.",
+      "ops": [
+        { "op": "set", "target": "cd", "props": { "conditioned": "", "intervene": "X" }, "dur": 0.4 },
+        { "op": "set", "target": "eq", "props": { "emph": ["area"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "d4",
+      "say": "Beware colliders: conditioning on common effect Z opens a spurious Berkson bias path between X and Y.",
+      "ops": [
+        { "op": "set", "target": "cd", "props": { "preset": "collider", "conditioned": "Z", "intervene": "" }, "dur": 0.4 },
+        { "op": "set", "target": "eq", "props": { "emph": [] }, "dur": 0 }
+      ]
+    }
+  ]
+}

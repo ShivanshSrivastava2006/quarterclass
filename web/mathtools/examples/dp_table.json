@@ -1,0 +1,72 @@
+{
+  "v": 1,
+  "id": "dp_edit_dist",
+  "title": "Dynamic programming table: edit distance recurrence & backtracking",
+  "colors": {
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "lmin": "#4dd2ff",
+    "path": "#ffa94d"
+  },
+  "tools": [
+    {
+      "id": "dp",
+      "type": "dp_table",
+      "at": "main",
+      "input_a": "CART",
+      "input_b": "MARCH",
+      "props": { "problem": "edit_dist", "step": 0, "show_backtrack": false }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{kappa}{dp[i][j]} = 1 + \\min\\!\\big(\\col{lmin}{dp[i{-}1][j]},\\;\\col{lmin}{dp[i][j{-}1]},\\;\\col{grad}{dp[i{-}1][j{-}1]}\\big)"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "dp",
+      "title": "DP table progress",
+      "lines": [
+        { "label": "Filled subproblems", "q": "filled", "tok": "lmin" },
+        { "label": "Total subproblems", "q": "total_cells", "tok": "muted" },
+        { "label": "Active cell value", "q": "cur_val", "tok": "kappa" },
+        { "label": "Optimal edit dist", "q": "optimal", "tok": "grad" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "d1",
+      "say": "Initialize row 0 and column 0 with prefix deletion and insertion base costs.",
+      "ops": [
+        { "op": "set", "target": "dp", "props": { "step": 0, "show_backtrack": false }, "dur": 0.4 }
+      ]
+    },
+    {
+      "id": "d2",
+      "say": "Fill row by row: arrows show the three subproblems feeding cell (i, j), green marks the best.",
+      "ops": [
+        { "op": "set", "target": "dp", "props": { "step": 12, "show_backtrack": false }, "dur": 1.8 }
+      ]
+    },
+    {
+      "id": "d3",
+      "say": "Complete the final cell dp[4][5] = 3: transforming CART into MARCH requires 3 edits.",
+      "ops": [
+        { "op": "set", "target": "dp", "props": { "step": 20, "show_backtrack": false }, "dur": 1.6 }
+      ]
+    },
+    {
+      "id": "d4",
+      "say": "Follow the optimal predecessor arrows backward from (4, 5) to (0, 0) to reconstruct the edits.",
+      "ops": [
+        { "op": "set", "target": "dp", "props": { "step": 20, "show_backtrack": true }, "dur": 0.6 }
+      ]
+    }
+  ]
+}

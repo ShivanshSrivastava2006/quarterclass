@@ -1,0 +1,155 @@
+{
+  "v": 1,
+  "id": "complex_euler",
+  "title": "Complex numbers: multiply is rotate and scale",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "cx",
+      "type": "complex_euler",
+      "at": "main",
+      "props": {
+        "mode": "mul",
+        "r": 1.5,
+        "theta": 0.8,
+        "n_roots": 5
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{kappa}{e^{i\\theta}} = \\col{lmin}{\\cos\\theta} + i\\,\\col{lmax}{\\sin\\theta}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "cx",
+      "title": "Complex values",
+      "lines": [
+        {
+          "label": "Length |w|",
+          "q": "r",
+          "tok": "kappa"
+        },
+        {
+          "label": "Angle theta (deg)",
+          "q": "theta_deg",
+          "tok": "area"
+        },
+        {
+          "label": "|w z|",
+          "q": "prod_mod",
+          "tok": "grad"
+        },
+        {
+          "label": "cos theta",
+          "q": "cos_t",
+          "tok": "lmin"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "c1",
+      "say": "Multiplying z by w scales its length by the size of w and adds the angle of w.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "say": "Set w to length one: now multiplication is a pure rotation and the length stays put.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "cx",
+          "props": {
+            "r": 1,
+            "theta": 1.2
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "say": "Euler's formula puts e to the i theta on the unit circle at cosine plus i sine.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "cx",
+          "props": {
+            "mode": "euler",
+            "theta": 0.9
+          },
+          "dur": 1.2
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin",
+              "lmax"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "say": "The five fifth roots of unity are equally spaced on the circle and add up to zero.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "cx",
+          "props": {
+            "mode": "roots_unity",
+            "n_roots": 5,
+            "theta": 2.0
+          },
+          "dur": 1.2
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": []
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

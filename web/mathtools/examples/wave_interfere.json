@@ -1,0 +1,219 @@
+{
+  "v": 1,
+  "id": "wave_interfere",
+  "title": "Waves: superposition, beats, interference and Doppler",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc",
+    "lmax": "#ff6b6b",
+    "path": "#ffa94d"
+  },
+  "tools": [
+    {
+      "id": "wv",
+      "type": "wave_interfere",
+      "at": "main",
+      "props": {
+        "mode": "superposition",
+        "k1": 2,
+        "k2": 2,
+        "dphi": 0,
+        "slit_d": 4,
+        "t": 0
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "y=\\col{lmin}{\\sin(kx-\\omega t)}+\\col{kappa}{\\sin(kx-\\omega t+\\varphi)},\\quad d\\sin\\theta=m\\lambda"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "wv",
+      "title": "Wave metrics",
+      "lines": [
+        {
+          "label": "Wavelength 1",
+          "q": "lambda1",
+          "tok": "lmin"
+        },
+        {
+          "label": "Peak of sum",
+          "q": "peak_amp",
+          "tok": "grad"
+        },
+        {
+          "label": "Beat length",
+          "q": "beat_len",
+          "tok": "kappa"
+        },
+        {
+          "label": "Fringe sin(theta)",
+          "q": "fringe_sin",
+          "tok": "area"
+        },
+        {
+          "label": "Front pitch x",
+          "q": "f_front",
+          "tok": "lmax"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "w1",
+      "say": "Two waves with the same wavenumber and no phase shift add up in step: constructive interference doubles the amplitude.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin",
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "say": "Shift the second wave by half a cycle and the crests meet troughs: destructive interference cancels the sum.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "wv",
+          "props": {
+            "dphi": 3.1416,
+            "t": 1
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "grad"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "say": "Give the waves slightly different wavenumbers and the sum swells and fades: these are beats.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "wv",
+          "props": {
+            "mode": "beats",
+            "k2": 2.4,
+            "dphi": 0,
+            "t": 2
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa"
+            ]
+          },
+          "dur": 0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "tex": "y_{sum}=2\\col{grad}{\\cos}\\!\\left(\\tfrac{\\Delta k}{2}x\\right)\\sin(\\bar{k}x),\\quad L_{beat}=\\col{kappa}{\\tfrac{2\\pi}{\\Delta k}}"
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "say": "Send a wave through two slits: bright fringes appear where the path difference is a whole number of wavelengths.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "wv",
+          "props": {
+            "mode": "double_slit",
+            "k1": 4,
+            "slit_d": 4,
+            "t": 2
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "area"
+            ]
+          },
+          "dur": 0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "tex": "\\col{area}{d\\sin\\theta}=m\\lambda,\\quad \\Delta(\\sin\\theta)=\\col{lmax}{\\tfrac{\\lambda}{d}}"
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "say": "A moving source crowds the wavefronts ahead and stretches them behind, which is the Doppler shift.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "wv",
+          "props": {
+            "mode": "doppler",
+            "k1": 3,
+            "k2": 3.2,
+            "t": 3
+          },
+          "dur": 1.5
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmax"
+            ]
+          },
+          "dur": 0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "tex": "f'=\\col{lmax}{\\frac{f}{1-v/c}}\\ \\text{(ahead)},\\quad f'=\\col{lmin}{\\frac{f}{1+v/c}}\\ \\text{(behind)}"
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "v": 1,
+  "id": "taylor_partial",
+  "title": "Taylor partial sums and the radius of convergence",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "tp",
+      "type": "taylor_partial",
+      "at": "main",
+      "props": {
+        "fn": "sin",
+        "order": 1,
+        "x0": 1.5
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{lmin}{P_n(x)} = \\sum_{k=0}^{n} \\col{kappa}{c_k}\\,x^k,\\quad c_k = f^{(k)}(0)/k!"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "tp",
+      "title": "Approximation",
+      "lines": [
+        {
+          "label": "True f(x0)",
+          "q": "f_x0",
+          "tok": "kappa"
+        },
+        {
+          "label": "Partial sum",
+          "q": "p_x0",
+          "tok": "lmin"
+        },
+        {
+          "label": "Absolute error",
+          "q": "err",
+          "tok": "lmax"
+        },
+        {
+          "label": "Inside radius (1=yes)",
+          "q": "inside",
+          "tok": "grad"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "t1",
+      "say": "The order one polynomial for sine is just a line that only touches near zero.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "say": "Raise the order to nine: the polynomial hugs sine far beyond the first bump.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "tp",
+          "props": {
+            "order": 9
+          },
+          "dur": 2
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa",
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "say": "Switch to one over one minus x: the polynomial hugs inside the red walls at plus and minus one.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "tp",
+          "props": {
+            "fn": "inv1mx",
+            "order": 5,
+            "x0": 0.5
+          },
+          "dur": 1.2
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": []
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "t4",
+      "say": "Move x outside the radius: higher order now makes the error explode.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "tp",
+          "props": {
+            "x0": 1.6,
+            "order": 9
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

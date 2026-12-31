@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "id": "plot1d_calc",
+  "title": "Function family, tangent slope, and area under curve",
+  "colors": {
+    "fn": "#4dd2ff",
+    "tan": "#ffd166",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "p1",
+      "type": "plot1d",
+      "at": "main",
+      "props": { "fn": "gelu", "coeffs": [1, 0, 0, 0], "x0": -1.2, "tangent": 1, "area": 0, "a": -2, "xmin": -3.5, "xmax": 3.5, "ymin": -1.0, "ymax": 3.2 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{tan}{f'(x_0)} = \\lim_{h\\to 0}\\frac{\\col{fn}{f(x_0+h)}-\\col{fn}{f(x_0)}}{h}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "p1",
+      "title": "Calculus readout",
+      "lines": [
+        { "label": "x0", "q": "x0", "tok": "tan" },
+        { "label": "f(x0)", "q": "fx0", "tok": "fn" },
+        { "label": "Slope f'(x0)", "q": "dfx0", "tok": "tan" },
+        { "label": "Area [a, x0]", "q": "area", "tok": "area" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "c1", "say": "Plot GELU with its tangent line at x0 = -1.2: slope is slightly negative.", "ops": [] },
+    { "id": "c2", "say": "Slide x0 across zero to x0 = 1.6: the tangent smoothly turns positive.", "ops": [
+      { "op": "set", "target": "p1", "props": { "x0": 1.6 }, "dur": 2.0 }
+    ]},
+    { "id": "c3", "say": "Reveal the signed area under the curve from a = -2 to x0.", "ops": [
+      { "op": "set", "target": "p1", "props": { "area": 1 }, "dur": 1.2 }
+    ]}
+  ]
+}

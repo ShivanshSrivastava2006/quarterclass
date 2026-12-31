@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "id": "causal_attn",
+  "title": "Causal self-attention: scores, mask, softmax, and weighted V",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "grad": "#7bd88f",
+    "kappa": "#ffd166",
+    "path": "#ffa94d"
+  },
+  "tools": [
+    {
+      "id": "att",
+      "type": "attn_heat",
+      "at": "main",
+      "tokens": ["The", "cat", "sat", "on"],
+      "props": { "n": 4, "d": 4, "mask": 0, "row": 1 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\mathrm{Attn}=\\col{grad}{\\mathrm{softmax}}\\!\\left(\\frac{QK^T}{\\sqrt{d}}+\\col{lmax}{M}\\right)\\col{path}{V}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "att",
+      "title": "Active query row",
+      "lines": [
+        { "label": "Query index", "q": "row", "tok": "kappa" },
+        { "label": "Max weight", "q": "max_weight", "tok": "grad" },
+        { "label": "Row entropy", "q": "row_entropy", "tok": "lmin" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "h1", "say": "Before masking, every token attends to all positions including the future.", "ops": [] },
+    { "id": "h2", "say": "Sweep in the causal mask: upper-triangular future scores drop to -infinity.", "ops": [
+      { "op": "set", "target": "att", "props": { "mask": 1 }, "dur": 1.6 }
+    ]},
+    { "id": "h3", "say": "Advance to query row 3 (\"on\"): it mixes all preceding tokens via softmax weights.", "ops": [
+      { "op": "set", "target": "att", "props": { "row": 3 }, "dur": 1.2 }
+    ]}
+  ]
+}

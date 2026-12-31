@@ -1,0 +1,78 @@
+{
+  "v": 1,
+  "id": "clt_sampling",
+  "title": "Central Limit Theorem: sample means converging to a Gaussian",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "lmax": "#ff6b6b"
+  },
+  "tools": [
+    {
+      "id": "clt",
+      "type": "clt_sampling",
+      "at": "main",
+      "props": {
+        "pop_dist": "exponential",
+        "sample_n": 1,
+        "trials": 80,
+        "seed": 42
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{grad}{\\bar{X}_n} \\approx \\col{lmax}{\\mathcal{N}}\\left(\\col{lmin}{\\mu},\\,\\frac{\\sigma^2}{\\col{kappa}{n}}\\right)"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "clt",
+      "title": "Sampling stats",
+      "lines": [
+        { "label": "Population μ", "q": "pop_mean", "tok": "lmin" },
+        { "label": "Sample size n", "q": "sample_n", "tok": "kappa" },
+        { "label": "Theory SE (σ/√n)", "q": "theo_se", "tok": "lmax" },
+        { "label": "Empirical SE", "q": "emp_se", "tok": "grad" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "c1",
+      "say": "Start with a strongly right-skewed Exponential(1) population at sample size n = 1.",
+      "ops": [
+        { "op": "set", "target": "eq", "props": { "emph": ["lmin"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "c2",
+      "say": "Average n = 5 draws per trial: the skew softens and the spread shrinks by root 5.",
+      "ops": [
+        { "op": "set", "target": "clt", "props": { "sample_n": 5, "trials": 120 }, "dur": 1.2 },
+        { "op": "set", "target": "eq", "props": { "emph": ["kappa", "grad"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "c3",
+      "say": "At n = 25 over 180 trials, sample means hug the red Gaussian N(mu, sigma / root n).",
+      "ops": [
+        { "op": "set", "target": "clt", "props": { "sample_n": 25, "trials": 180 }, "dur": 1.4 },
+        { "op": "set", "target": "eq", "props": { "emph": ["lmax", "grad"] }, "dur": 0 }
+      ]
+    },
+    {
+      "id": "c4",
+      "say": "Even a two-peaked bimodal population averages into a single bell curve at n = 20.",
+      "ops": [
+        { "op": "set", "target": "clt", "props": { "pop_dist": "bimodal", "sample_n": 20, "trials": 160 }, "dur": 0.4 },
+        { "op": "set", "target": "eq", "props": { "emph": [] }, "dur": 0 }
+      ]
+    }
+  ]
+}

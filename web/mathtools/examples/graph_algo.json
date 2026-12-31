@@ -1,0 +1,91 @@
+{
+  "v": 1,
+  "id": "graph_dijkstra",
+  "title": "Dijkstra's shortest path: priority queue frontier & edge relaxation",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "grad": "#7bd88f",
+    "kappa": "#ffd166",
+    "path": "#ffa94d",
+    "lmax": "#ff6b6b"
+  },
+  "tools": [
+    {
+      "id": "gr",
+      "type": "graph_algo",
+      "at": "main",
+      "nodes": [
+        { "id": "S", "label": "S", "x": 0.08, "y": 0.50 },
+        { "id": "A", "label": "A", "x": 0.38, "y": 0.20 },
+        { "id": "B", "label": "B", "x": 0.38, "y": 0.80 },
+        { "id": "C", "label": "C", "x": 0.68, "y": 0.80 },
+        { "id": "D", "label": "D", "x": 0.68, "y": 0.20 },
+        { "id": "T", "label": "T", "x": 0.92, "y": 0.50 }
+      ],
+      "edges": [
+        ["S", "A", 4],
+        ["S", "B", 1],
+        ["B", "A", 2],
+        ["A", "D", 2],
+        ["B", "C", 5],
+        ["A", "C", 4],
+        ["D", "T", 3],
+        ["C", "T", 1],
+        ["D", "C", 1]
+      ],
+      "props": { "algo": "dijkstra", "source": "S", "step": 0 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{grad}{d[v]} \\leftarrow \\min\\!\\big(d[v],\\; \\col{lmin}{d[u]} + \\col{path}{w(u,v)}\\big)"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "gr",
+      "title": "Dijkstra state",
+      "lines": [
+        { "label": "Settled nodes", "q": "visited_count", "tok": "grad" },
+        { "label": "Frontier PQ size", "q": "frontier_size", "tok": "kappa" },
+        { "label": "Relaxations", "q": "relaxed_count", "tok": "path" },
+        { "label": "d[A]", "q": "d_A", "tok": "lmin" },
+        { "label": "d[T] (target)", "q": "target_dist", "tok": "grad" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "g1",
+      "say": "Initialize source S at distance 0 and relax its outgoing edges S to A (4) and S to B (1).",
+      "ops": [
+        { "op": "set", "target": "gr", "props": { "step": 3 }, "dur": 1.4 }
+      ]
+    },
+    {
+      "id": "g2",
+      "say": "Pop minimum frontier node B (d=1): edge B to A gives 1 + 2 = 3, strictly improving d[A] from 4 to 3.",
+      "ops": [
+        { "op": "set", "target": "gr", "props": { "step": 5 }, "dur": 1.6 }
+      ]
+    },
+    {
+      "id": "g3",
+      "say": "Settle A (d=3) and D (d=5): relaxing D to T provisionally sets d[T] = 8 before C is popped.",
+      "ops": [
+        { "op": "set", "target": "gr", "props": { "step": 11 }, "dur": 1.8 }
+      ]
+    },
+    {
+      "id": "g4",
+      "say": "Pop C (d=6): edge C to T gives 6 + 1 = 7 < 8, settling target T at shortest distance 7.",
+      "ops": [
+        { "op": "set", "target": "gr", "props": { "step": 15 }, "dur": 1.4 }
+      ]
+    }
+  ]
+}

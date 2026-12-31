@@ -1,0 +1,158 @@
+{
+  "v": 1,
+  "id": "svd_stages",
+  "title": "SVD: rotate, stretch, rotate",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "svd",
+      "type": "svd_stages",
+      "at": "main",
+      "props": {
+        "m": [
+          2,
+          1,
+          0.5,
+          1.5
+        ],
+        "stage": 0,
+        "show_axes": true
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "A = \\col{grad}{U}\\,\\col{kappa}{\\Sigma}\\,\\col{lmin}{V^{T}}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "svd",
+      "title": "Singular values",
+      "lines": [
+        {
+          "label": "Largest sigma1",
+          "q": "sigma1",
+          "tok": "lmax"
+        },
+        {
+          "label": "Smallest sigma2",
+          "q": "sigma2",
+          "tok": "grad"
+        },
+        {
+          "label": "Stage (0 to 3)",
+          "q": "stage",
+          "tok": "kappa"
+        },
+        {
+          "label": "Condition number",
+          "q": "cond",
+          "tok": "area"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "say": "Start with the unit circle: every matrix A turns this round shape into an ellipse.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin",
+              "kappa",
+              "grad"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "say": "Stage one: V transpose only rotates the circle, so lengths do not change.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "svd",
+          "props": {
+            "stage": 1
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "say": "Stage two: Sigma stretches along the axes by sigma one and sigma two, making an ellipse.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "svd",
+          "props": {
+            "stage": 2
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "say": "Stage three: U rotates the ellipse into place, which is exactly A applied to the circle.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "svd",
+          "props": {
+            "stage": 3
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "grad"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

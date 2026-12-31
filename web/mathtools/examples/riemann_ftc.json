@@ -1,0 +1,154 @@
+{
+  "v": 1,
+  "id": "riemann_ftc",
+  "title": "Riemann sums converge to the exact area",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "rf",
+      "type": "riemann_ftc",
+      "at": "main",
+      "props": {
+        "fn": "x2",
+        "n_rects": 4,
+        "rule": "left",
+        "a": 0,
+        "b": 2
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{lmin}{\\sum f(x_i)\\Delta x} \\to \\col{area}{F(b)-F(a)},\\quad \\col{grad}{dA/db} = f(b)"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "rf",
+      "title": "Area estimates",
+      "lines": [
+        {
+          "label": "Riemann sum",
+          "q": "sum",
+          "tok": "lmin"
+        },
+        {
+          "label": "Exact F(b)-F(a)",
+          "q": "exact",
+          "tok": "area"
+        },
+        {
+          "label": "Error",
+          "q": "err",
+          "tok": "lmax"
+        },
+        {
+          "label": "dA/db = f(b)",
+          "q": "dA_db",
+          "tok": "grad"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "r1",
+      "say": "Four left rectangles under x squared miss part of the curve, so the sum is too small.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "say": "Use twenty rectangles: the staircase hugs the curve and the error shrinks.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "rf",
+          "props": {
+            "n_rects": 20
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin",
+              "area"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "say": "Switch to the midpoint rule: the same twenty rectangles are far more accurate.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "rf",
+          "props": {
+            "rule": "mid"
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "area"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "r4",
+      "say": "Slide the upper limit b to three: the area grows at rate f of b, the fundamental theorem.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "rf",
+          "props": {
+            "b": 3
+          },
+          "dur": 1.6
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "grad"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

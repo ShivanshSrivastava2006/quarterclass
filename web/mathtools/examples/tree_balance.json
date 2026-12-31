@@ -1,0 +1,80 @@
+{
+  "v": 1,
+  "id": "avl_rotations",
+  "title": "AVL self-balancing tree: balance factors & LL / RR / RL rotations",
+  "colors": {
+    "grad": "#7bd88f",
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "lmax": "#ff6b6b"
+  },
+  "tools": [
+    {
+      "id": "tr",
+      "type": "tree_balance",
+      "at": "main",
+      "ops": [
+        ["insert", 30],
+        ["insert", 20],
+        ["insert", 10],
+        ["insert", 25],
+        ["insert", 40],
+        ["insert", 50],
+        ["insert", 45]
+      ],
+      "props": { "kind": "avl", "step": 0 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{lmin}{\\mathrm{bf}(u)} = h(u_L) - h(u_R),\\quad |\\col{grad}{\\mathrm{bf}(u)}| \\le 1"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "tr",
+      "title": "AVL invariants",
+      "lines": [
+        { "label": "Nodes", "q": "node_count", "tok": "lmin" },
+        { "label": "Tree height", "q": "height", "tok": "kappa" },
+        { "label": "Max |bf|", "q": "max_abs_bf", "tok": "lmax" },
+        { "label": "Rotations done", "q": "rotations", "tok": "grad" },
+        { "label": "Balanced", "q": "is_balanced", "tok": "grad" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "t1",
+      "say": "Insert 30, 20, then 10: node 30 hits balance factor +2, violating the AVL invariant.",
+      "ops": [
+        { "op": "set", "target": "tr", "props": { "step": 3 }, "dur": 1.4 }
+      ]
+    },
+    {
+      "id": "t2",
+      "say": "Apply an LL right rotation at 30: node 20 rises to the root and every balance factor returns to 0.",
+      "ops": [
+        { "op": "set", "target": "tr", "props": { "step": 4 }, "dur": 1.2 }
+      ]
+    },
+    {
+      "id": "t3",
+      "say": "Insert 25, 40, and 50: right-right skew triggers an RR left rotation to keep height logarithmic.",
+      "ops": [
+        { "op": "set", "target": "tr", "props": { "step": 8 }, "dur": 1.8 }
+      ]
+    },
+    {
+      "id": "t4",
+      "say": "Insert 45: a double RL rotation rebalances the right subtree while preserving in-order BST sorting.",
+      "ops": [
+        { "op": "set", "target": "tr", "props": { "step": 10 }, "dur": 1.4 }
+      ]
+    }
+  ]
+}

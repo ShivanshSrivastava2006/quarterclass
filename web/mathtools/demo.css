@@ -1,0 +1,3 @@
+body { margin: 0; padding: 16px; background: #11151c; color: #f3f4f6; font: 16px system-ui, sans-serif; }
+select { font: inherit; }
+#board { height: calc(100vh - 80px); margin-top: 12px; }

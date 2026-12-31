@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "id": "tensor_stride",
+  "title": "Tensor layout, strides, and zero-copy transpose",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "lmax": "#ff6b6b",
+    "grad": "#7bd88f",
+    "kappa": "#ffd166"
+  },
+  "tools": [
+    {
+      "id": "tl",
+      "type": "tensor_layout",
+      "at": "main",
+      "props": { "shape": [3, 4], "strides": [4, 1], "offset": 0, "step": 0 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\text{addr}(i,j)=i\\cdot \\col{lmin}{s_0}+j\\cdot \\col{kappa}{s_1}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "tl",
+      "title": "Memory stats",
+      "lines": [
+        { "label": "Elements", "q": "numel", "tok": "lmin" },
+        { "label": "Contiguous (1=yes)", "q": "contiguous", "tok": "grad" },
+        { "label": "Address jumps", "q": "jumps", "tok": "lmax" },
+        { "label": "Current addr", "q": "cur_addr", "tok": "kappa" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "t1", "say": "A 3 by 4 tensor in row-major order has strides (4, 1).", "ops": [] },
+    { "id": "t2", "say": "Reading sequentially sweeps physical addresses 0, 1, 2, ... without jumps.", "ops": [
+      { "op": "set", "target": "tl", "props": { "step": 6 }, "dur": 1.6 }
+    ]},
+    { "id": "t3", "say": "Transpose to (4, 3): swap shape and strides to (1, 4). No bytes move in memory!", "ops": [
+      { "op": "set", "target": "tl", "props": { "shape": [4, 3], "strides": [1, 4], "step": 0 }, "dur": 0 },
+      { "op": "set", "target": "tl", "props": { "step": 6 }, "dur": 1.8 }
+    ]}
+  ]
+}

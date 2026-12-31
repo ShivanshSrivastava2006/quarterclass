@@ -1,0 +1,77 @@
+{
+  "v": 1,
+  "id": "sort_quicksort",
+  "title": "Quicksort Lomuto partition: loop invariants, pivot zones & swaps",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "area": "#b197fc",
+    "kappa": "#ffd166",
+    "lmax": "#ff6b6b",
+    "grad": "#7bd88f"
+  },
+  "tools": [
+    {
+      "id": "ar",
+      "type": "array_sort_ptr",
+      "at": "main",
+      "props": {
+        "algo": "quicksort",
+        "arr": [38, 19, 52, 11, 44, 27, 8, 33],
+        "target": 27,
+        "step": 0
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{lmin}{A[lo..i]} \\le \\col{area}{\\text{pivot}} < \\col{kappa}{A[i{+}1..j{-}1]}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "ar",
+      "title": "Sort counters",
+      "lines": [
+        { "label": "Step", "q": "step", "tok": "kappa" },
+        { "label": "Comparisons", "q": "comparisons", "tok": "lmin" },
+        { "label": "Swaps", "q": "swaps", "tok": "lmax" },
+        { "label": "Active left", "q": "left", "tok": "lmin" },
+        { "label": "Active right", "q": "right", "tok": "area" }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "a1",
+      "say": "Pick the rightmost element 33 as the pivot and scan left-to-right with pointer j.",
+      "ops": [
+        { "op": "set", "target": "ar", "props": { "step": 1 }, "dur": 0.8 }
+      ]
+    },
+    {
+      "id": "a2",
+      "say": "Every element at most 33 is swapped into the left zone [lo..i], preserving the loop invariant.",
+      "ops": [
+        { "op": "set", "target": "ar", "props": { "step": 5 }, "dur": 1.6 }
+      ]
+    },
+    {
+      "id": "a3",
+      "say": "Swap pivot 33 into slot i + 1 (index 4): 33 is now in its final sorted position.",
+      "ops": [
+        { "op": "set", "target": "ar", "props": { "step": 9 }, "dur": 1.4 }
+      ]
+    },
+    {
+      "id": "a4",
+      "say": "Recursively partition the left and right subarrays until all 8 elements are settled in order.",
+      "ops": [
+        { "op": "set", "target": "ar", "props": { "step": 23 }, "dur": 2.0 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "v": 1,
+  "id": "ce_kl_demo",
+  "title": "Cross-entropy as area and KL as the excess gap",
+  "colors": {
+    "p": "#4dd2ff",
+    "q": "#ffa94d",
+    "kl": "#ff6b6b",
+    "ce": "#b197fc"
+  },
+  "tools": [
+    {
+      "id": "ec",
+      "type": "entropy_ce",
+      "at": "main",
+      "labels": ["A", "B", "C", "D"],
+      "props": { "p": [0.55, 0.25, 0.12, 0.08], "q": [0.2, 0.25, 0.25, 0.3], "unit": "bits", "show_kl": 1 }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{ce}{H}(\\col{p}{p},\\col{q}{q}) = H(\\col{p}{p}) + \\col{kl}{D}_{\\mathrm{KL}}(\\col{p}{p}\\|\\col{q}{q})"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "ec",
+      "title": "Information (bits)",
+      "lines": [
+        { "label": "True entropy H(p)", "q": "H_p", "tok": "p" },
+        { "label": "KL gap D_KL(p||q)", "q": "kl", "tok": "kl" },
+        { "label": "Cross-entropy H(p,q)", "q": "H_pq", "tok": "ce" }
+      ]
+    }
+  ],
+  "steps": [
+    { "id": "e1", "say": "Width p_i times height -log q_i gives cross-entropy; blue is H(p) and red is the KL gap.", "ops": [] },
+    { "id": "e2", "say": "Move model q closer to p: the excess surprise shrinks.", "ops": [
+      { "op": "set", "target": "ec", "props": { "q": [0.42, 0.26, 0.18, 0.14] }, "dur": 1.6 }
+    ]},
+    { "id": "e3", "say": "When q matches p exactly, KL vanishes and cross-entropy equals entropy H(p).", "ops": [
+      { "op": "set", "target": "ec", "props": { "q": [0.55, 0.25, 0.12, 0.08] }, "dur": 1.6 }
+    ]}
+  ]
+}

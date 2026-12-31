@@ -1,0 +1,120 @@
+{
+ "v": 1,
+ "id": "grid_demo",
+ "title": "Linear map of a grid",
+ "tools": [
+  {
+   "id": "g",
+   "type": "grid",
+   "props": {
+    "m": [
+     1,
+     0,
+     0,
+     1
+    ],
+    "t": 1,
+    "basis": 1
+   }
+  }
+ ],
+ "steps": [
+  {
+   "id": "a1",
+   "say": "The identity: the basis vectors i-hat and j-hat span the unit square.",
+   "ops": []
+  },
+  {
+   "id": "a2",
+   "say": "Apply a matrix: the columns say where i-hat and j-hat land. Watch the whole grid follow.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "g",
+     "props": {
+      "m": [
+       2,
+       1,
+       0,
+       1.5
+      ],
+      "t": 0
+     },
+     "dur": 0
+    },
+    {
+     "op": "set",
+     "target": "g",
+     "props": {
+      "t": 1,
+      "det": 1
+     },
+     "dur": 1.8
+    }
+   ]
+  },
+  {
+   "id": "a3",
+   "say": "The determinant is the area scale factor of the unit square: 2 times 1.5 minus 0 = 3.",
+   "ops": []
+  },
+  {
+   "id": "a4",
+   "say": "A shear keeps the area: determinant one.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "g",
+     "props": {
+      "m": [
+       1,
+       1,
+       0,
+       1
+      ],
+      "t": 0
+     },
+     "dur": 0
+    },
+    {
+     "op": "set",
+     "target": "g",
+     "props": {
+      "t": 1
+     },
+     "dur": 1.5
+    }
+   ]
+  },
+  {
+   "id": "a5",
+   "say": "Eigenvectors are the lines the map only stretches.",
+   "ops": [
+    {
+     "op": "set",
+     "target": "g",
+     "props": {
+      "m": [
+       2,
+       1,
+       1,
+       2
+      ],
+      "t": 0,
+      "eig": 0
+     },
+     "dur": 0
+    },
+    {
+     "op": "set",
+     "target": "g",
+     "props": {
+      "t": 1,
+      "eig": 1
+     },
+     "dur": 1.8
+    }
+   ]
+  }
+ ]
+}

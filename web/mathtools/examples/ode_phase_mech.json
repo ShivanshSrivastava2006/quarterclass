@@ -1,0 +1,161 @@
+{
+  "v": 1,
+  "id": "ode_phase_mech",
+  "title": "Mechanics: motion, phase portrait and energy",
+  "colors": {
+    "lmin": "#4dd2ff",
+    "kappa": "#ffd166",
+    "grad": "#7bd88f",
+    "area": "#b197fc",
+    "lmax": "#ff6b6b",
+    "path": "#ffa94d"
+  },
+  "tools": [
+    {
+      "id": "ode",
+      "type": "ode_phase_mech",
+      "at": "main",
+      "props": {
+        "system": "pendulum",
+        "omega0": 2,
+        "gamma": 0.5,
+        "amp": 1,
+        "t": 0,
+        "show_phase": true,
+        "show_energy": true
+      }
+    },
+    {
+      "id": "eq",
+      "type": "math",
+      "at": "side",
+      "props": {
+        "tex": "\\col{lmin}{K}+\\col{kappa}{U}=E,\\quad T=\\frac{2\\pi}{\\omega_0}"
+      }
+    },
+    {
+      "id": "ro",
+      "type": "readout",
+      "at": "side",
+      "from": "ode",
+      "title": "Motion metrics",
+      "lines": [
+        {
+          "label": "Time t",
+          "q": "t",
+          "tok": "path"
+        },
+        {
+          "label": "Period T",
+          "q": "period",
+          "tok": "area"
+        },
+        {
+          "label": "Total energy",
+          "q": "energy",
+          "tok": "grad"
+        },
+        {
+          "label": "Max |dE/E0|",
+          "q": "e_drift",
+          "tok": "lmax"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "m1",
+      "say": "A pendulum is released from rest at 1 radian: the bob swings on the left while its state point sits on the right-hand phase portrait.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmin",
+              "kappa"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "say": "As time runs the state point traces a closed loop; kinetic and potential energy trade places but the green total stays flat.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "ode",
+          "props": {
+            "t": 6
+          },
+          "dur": 3.0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "grad"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "say": "Release from 2.8 radians: the loop is no longer an ellipse and the period grows well beyond the small-angle value.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "ode",
+          "props": {
+            "amp": 2.8,
+            "t": 4
+          },
+          "dur": 2.0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "area"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    },
+    {
+      "id": "m4",
+      "say": "Add friction with a damped oscillator and the loop spirals inwards while the total energy falls.",
+      "ops": [
+        {
+          "op": "set",
+          "target": "ode",
+          "props": {
+            "system": "damped_sho",
+            "amp": 1.5,
+            "gamma": 0.6,
+            "t": 10
+          },
+          "dur": 3.0
+        },
+        {
+          "op": "set",
+          "target": "eq",
+          "props": {
+            "emph": [
+              "lmax"
+            ]
+          },
+          "dur": 0
+        }
+      ]
+    }
+  ]
+}

@@ -51,7 +51,7 @@ The shared-board server accepts only configured browser origins (loopback origin
 
 The mock supports a no-key walkthrough with scripted replies. The live Teacher receives the [teaching prompt](web/teacher-prompt.js), which asks for 6–10 sentences and a single closing question when a learner asks to be taught. It asks for intuition, an assumption to examine, an analogy, and history when relevant. It keeps small talk brief. The prompt guides the live model, and the app does not enforce sentence counts. During a discussion round, incoming audio and captions refresh the inactivity timer. The room waits for queued audio to finish before handing the floor to the next voice.
 
-The classmates have independent sessions. The live room has no Teacher voice fallback. Gemini Live supplies the live transcripts, and the separate local demo uses the browser's speech recognition when available. Neither demo has a separate cloud transcription adapter, a local transcription model, or search.
+The classmates have independent sessions. The live room has no Teacher voice fallback. Gemini Live supplies the live transcripts, and the separate local demo uses the browser's speech recognition when available. Neither demo has a separate cloud transcription adapter, or search, and the local hearing model below is not connected to them.
 
 ## Structured board
 
@@ -81,6 +81,40 @@ stateDiagram-v2
   ENDING --> SPEAKING: substantive request before close
   ENDING --> [*]: end_call deadline
 ```
+
+## Lesson pieces
+
+These parts come from a private study room that turns notes into a spoken lesson. They run on their own and are not yet connected to the browser room above.
+
+| Part | What it does |
+| --- | --- |
+| [`quarterclass/lesson_writer.py`](quarterclass/lesson_writer.py) | Turns notes into a spoken lesson: opening, overview, then topics written side by side, each with one running example, board hints and questions. You pass in `ask(prompt, form, tokens)`, so any language model works. |
+| [`quarterclass/hearing.py`](quarterclass/hearing.py) | Speech to text on your own computer, with live partial words and a backup recogniser that gets the whole sound if the local one fails. |
+| [`quarterclass/voice.py`](quarterclass/voice.py) | A local tutor voice. `voice_words()` turns "989 teraFLOP/s" or "x²" into words a person would say, and needs only Python. |
+| [`web/mathtools/`](web/mathtools/) | Maths and computer science pictures drawn from small JSON files, with no other libraries. 31 example scenes. |
+
+To see the pictures, run `python3 -m http.server 8000 --directory web` and open <http://localhost:8000/mathtools/>. Formulas show as plain TeX unless you add KaTeX to the page.
+
+### Local speech models
+
+The model files are not in this repository. The hearing model alone is about 630 MB, and GitHub refuses ordinary files over 100 MB. The setup below is the one the study room uses, on Linux:
+
+```sh
+# Hearing: NVIDIA Nemotron speech streaming, English, packaged for sherpa-onnx (464 MB download)
+H=~/.local/share/quarterclass/hearing
+mkdir -p $H/model && python3 -m venv $H/env && $H/env/bin/pip install sherpa-onnx==2.0.4 numpy
+curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2 | tar xj -C $H/model
+
+# Voice: Phonon 31M English, voice "Harper" (about 100 MB, fetched from Hugging Face on first use)
+V=~/.local/share/quarterclass/voice
+python3 -m venv $V && $V/bin/pip install ptts==0.10.2 numpy
+$V/bin/python -c "import ptts; list(ptts.TTS(lang='en', voice='Harper').stream('Ready.'))"
+```
+
+| Model | Licence |
+| --- | --- |
+| [Nemotron speech streaming 0.6B](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) | [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/) |
+| [Phonon 31M English](https://huggingface.co/gradium/phonon-31m-en) and its [voices](https://huggingface.co/gradium/phonon-voices) | Apache-2.0. Other Phonon models are non-commercial (CC BY-NC 4.0). |
 
 ## Setup
 
@@ -153,6 +187,7 @@ For shared boards, separately operate a board server behind TLS and allowlist th
 ```sh
 (cd web && npm test)
 python3 -m unittest tests.test_components tests.test_turn_policy
+python3 -m pytest tests/test_lesson_writer.py tests/test_voice_and_hearing.py  # needs pytest
 ```
 
 The WebSocket suite uses a local test listener. Run it on the host with `python3 -m unittest tests.test_room_socket`. For the browser layout check, open `/test/board-layout.html` on a local static server serving `web/`. The fixture uses a same-origin frame that the deployment's security headers disallow. It exercises the board form at 1280 px and displays the result.

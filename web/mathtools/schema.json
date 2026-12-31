@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "mathtools/scene/v1",
+ "title": "MathTools scene",
+ "type": "object",
+ "required": ["tools"],
+ "properties": {
+  "v": {"const": 1},
+  "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,15}$"},
+  "title": {"type": "string", "maxLength": 120},
+  "colors": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,15}$"}, "additionalProperties": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "description": "colour tokens shared by KaTeX \\col{token}{...} and drawn objects"},
+  "tools": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/tool"}},
+  "steps": {"type": "array", "maxItems": 40, "items": {"$ref": "#/$defs/step"}}
+ },
+ "$defs": {
+  "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,15}$"},
+  "nums": {"type": "array", "items": {"type": "number"}},
+  "matrix": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "integer", "minimum": -99, "maximum": 99}}},
+  "tool": {
+   "type": "object", "required": ["id", "type"],
+   "properties": {
+    "id": {"$ref": "#/$defs/id"},
+    "type": {"enum": ["grid", "matmul", "landscape", "math", "readout", "table", "softmax", "entropy_ce", "bars", "roofline", "attn_heat", "tensor_layout", "vectors", "plot1d", "tiling", "compgraph", "graph_algo", "dp_table", "tree_balance", "array_sort_ptr", "bayes_update", "clt_sampling", "hypothesis_power", "causal_dag", "riemann_ftc", "taylor_partial", "complex_euler", "svd_stages", "ode_phase_mech", "em_field_lines", "wave_interfere", "quantum_well_1d", "stage"]},
+    "at": {"enum": ["main", "side"]},
+    "visible": {"type": "boolean"},
+    "props": {"type": "object", "description": "per-type numeric/enum props; see SPEC.md 2b. Unknown keys ignored, numbers clamped."},
+    "A": {"$ref": "#/$defs/matrix"}, "B": {"$ref": "#/$defs/matrix"},
+    "from": {"$ref": "#/$defs/id"}, "title": {"type": "string", "maxLength": 60},
+    "rows": {"type": "integer", "minimum": 1, "maximum": 8},
+    "with": {"type": "object", "description": "landscape prop overrides for a table snapshot"},
+    "lines": {"type": "array", "maxItems": 8, "items": {"type": "object", "required": ["label", "q"], "properties": {"label": {"type": "string", "maxLength": 40}, "q": {"enum": ["lmax", "lmin", "kappa", "rate", "rate_approx", "alpha", "alpha_crit", "alpha_opt", "alpha_lmax"]}, "tok": {"$ref": "#/$defs/id"}}}}
+   }
+  },
+  "step": {
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "#/$defs/id", "description": "narration anchor: the voice layer advances with goto(id)"},
+    "say": {"type": "string", "maxLength": 200, "description": "caption / the sentence this step accompanies"},
+    "ops": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/op"}}
+   }
+  },
+  "op": {
+   "type": "object", "required": ["op", "target"],
+   "properties": {
+    "op": {"enum": ["set", "show", "hide"]},
+    "target": {"$ref": "#/$defs/id"},
+    "props": {"type": "object"},
+    "dur": {"type": "number", "minimum": 0, "maximum": 8},
+    "ease": {"enum": ["inout", "linear"]}
+   }
+  }
+ }
+}
